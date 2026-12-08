@@ -1,0 +1,17 @@
+{
+  "os":  "macOS-27.0.1-arm64-arm-64bit",
+  "python":  "CPython 3.12.10",
+  "startedAt":  "2026-12-08T02:05:41.759256Z",
+  "program":  "/Users/nevevev/AntiChessGPT/training.ipynb",
+  "codePath":  "/Users/nevevev/AntiChessGPT/training.ipynb",
+  "codePathLocal":  "training.ipynb",
+  "git":  {
+    "remote":  "https://github.com/cookered/AntiChessGPT.git",
+    "commit":  "8c85d563cfc5ef903c0dd826db73f7902c7c791a"
+  },
+  "email":  "mittnevaan@gmail.com",
+  "root":  "/Users/nevevev/AntiChessGPT",
+  "host":  "Nevaans-Macbook.local",
+  "executable":  "/Users/nevevev/AntiChessGPT/venv/bin/python",
+  "writerId":  "01a25366-4805-7664-9ef0-356b209e64f3"
+}

@@ -1,0 +1,38 @@
+_wandb:
+    value:
+        cli_version: 0.31.3
+        e:
+            01a25367-32ff-7130-b6dd-e7fa99215865:
+                codePath: /Users/nevevev/AntiChessGPT/training.ipynb
+                codePathLocal: training.ipynb
+                email: mittnevaan@gmail.com
+                executable: /Users/nevevev/AntiChessGPT/venv/bin/python
+                git:
+                    commit: 8c85d563cfc5ef903c0dd826db73f7902c7c791a
+                    remote: https://github.com/cookered/AntiChessGPT.git
+                host: Nevaans-Macbook.local
+                os: macOS-27.0.1-arm64-arm-64bit
+                program: /Users/nevevev/AntiChessGPT/training.ipynb
+                python: CPython 3.12.10
+                root: /Users/nevevev/AntiChessGPT
+                startedAt: "2026-12-08T02:06:41.915974Z"
+                writerId: 01a25367-32ff-7130-b6dd-e7fa99215865
+        m: []
+        python_version: 3.12.10
+        t:
+            "1":
+                - 2
+                - 12
+                - 49
+            "2":
+                - 2
+                - 12
+                - 49
+            "3":
+                - 2
+            "4": 3.12.10
+            "5": 0.31.3
+            "8":
+                - 1
+            "12": 0.31.3
+            "13": darwin-arm64

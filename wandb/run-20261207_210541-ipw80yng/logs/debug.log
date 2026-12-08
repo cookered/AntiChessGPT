@@ -1,0 +1,27 @@
+2026-12-07 21:05:41,761 INFO    MainThread:82260 [wandb_setup.py:_flush():81] Current SDK version is 0.31.3
+2026-12-07 21:05:41,762 INFO    MainThread:82260 [wandb_setup.py:_flush():81] Configure stats pid to 82260
+2026-12-07 21:05:41,762 INFO    MainThread:82260 [wandb_setup.py:_flush():81] Loading settings from environment variables
+2026-12-07 21:05:41,762 INFO    MainThread:82260 [wandb_init.py:setup_run_log_directory():744] Logging user logs to /Users/nevevev/AntiChessGPT/wandb/run-20261207_210541-ipw80yng/logs/debug.log
+2026-12-07 21:05:41,763 INFO    MainThread:82260 [wandb_init.py:setup_run_log_directory():745] Logging internal logs to /Users/nevevev/AntiChessGPT/wandb/run-20261207_210541-ipw80yng/logs/debug-internal.log
+2026-12-07 21:05:41,763 INFO    MainThread:82260 [wandb_init.py:monkeypatch_ipython():663] configuring jupyter hooks <wandb.sdk.wandb_init._WandbInit object at 0x1633e2f00>
+2026-12-07 21:05:41,763 INFO    MainThread:82260 [wandb_init.py:init():788] calling init triggers
+2026-12-07 21:05:41,763 INFO    MainThread:82260 [wandb_init.py:init():793] wandb.init called with sweep_config: {}
+config: {'_wandb': {}}
+2026-12-07 21:05:41,763 INFO    MainThread:82260 [wandb_init.py:init():836] starting backend
+2026-12-07 21:05:41,763 INFO    MainThread:82260 [wandb_init.py:init():851] sending inform_init request
+2026-12-07 21:05:41,767 INFO    MainThread:82260 [wandb_init.py:init():856] backend started and connected
+2026-12-07 21:05:41,833 INFO    MainThread:82260 [wandb_run.py:_label_probe_notebook():1213] probe notebook
+2026-12-07 21:05:41,833 INFO    MainThread:82260 [wandb_init.py:init():926] updated telemetry
+2026-12-07 21:05:41,884 INFO    MainThread:82260 [wandb_init.py:init():944] communicating run to backend with 90.0 second timeout
+2026-12-07 21:05:42,247 INFO    MainThread:82260 [wandb_run.py:_console_start():2531] atexit reg
+2026-12-07 21:05:42,247 INFO    MainThread:82260 [wandb_run.py:_redirect():2381] redirect: wrap_raw
+2026-12-07 21:05:42,247 INFO    MainThread:82260 [wandb_run.py:_redirect():2450] Wrapping output streams.
+2026-12-07 21:05:42,247 INFO    MainThread:82260 [wandb_run.py:_redirect():2473] Redirects installed.
+2026-12-07 21:05:42,248 INFO    MainThread:82260 [wandb_init.py:init():1011] run started, returning control to user process
+2026-12-07 21:05:42,248 INFO    MainThread:82260 [wandb_run.py:_finish():2303] finishing run cookered-ai/AntiChessGPT/ipw80yng
+2026-12-07 21:05:42,249 INFO    MainThread:82260 [jupyter.py:save_ipynb():368] not saving jupyter notebook
+2026-12-07 21:05:42,249 INFO    MainThread:82260 [wandb_init.py:_jupyter_teardown():642] cleaning up jupyter logic
+2026-12-07 21:05:42,249 INFO    MainThread:82260 [wandb_run.py:_atexit_cleanup():2498] got exitcode: 0
+2026-12-07 21:05:42,249 INFO    MainThread:82260 [wandb_run.py:_restore():2480] restore
+2026-12-07 21:05:42,249 INFO    MainThread:82260 [wandb_run.py:_restore():2486] restore done
+2026-12-07 21:05:43,027 INFO    MainThread:82260 [wandb_run.py:_footer_sync_info():3959] logging synced files
