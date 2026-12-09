@@ -66,16 +66,67 @@
                     transform: scaleX(-1);
                 }
             }
+
+            .piece {
+                z-index: 1;
+                aspect-ratio: 1 / 1;
+            }
+            .piece-black {
+                filter: drop-shadow(1px 1px 0 white)
+                        drop-shadow(-1px -1px 0 white)
+                        drop-shadow(1px -1px 0 white)
+                        drop-shadow(-1px 1px 0 white);
+            }
+
+            .piece-white {
+                filter: drop-shadow(1px 1px 0 black)
+                        drop-shadow(-1px -1px 0 black)
+                        drop-shadow(1px -1px 0 black)
+                        drop-shadow(-1px 1px 0 black);
+            }
         </style>
     </head>
     <body>
         <div class="container-fluid p-0 vh-100 overflow-hidden">
             <div class="row g-0 h-100">
-                <div class="col-12 md:col-auto h-100 resizable-panel"><div id="chessboard" class="grid-10x10 h-100 w-100 player-black"></div></div>
-                <div class="col h-100 bg-1 p-3 d-none md:d-block">
-                    Game Info / Controls
+                <div class="col-12 md:col-auto h-100 resizable-panel"><div id="chessboard" class="grid-10x10 h-100 w-100 border border-2 border-emphasized player-white"></div></div>
+                <div class="col h-100 bg-1 p-3 d-none md:d-block border border-2 border-emphasized">
+                    <h1>PLAY ANTICHESS AGAINST CHESSGPT</h1>
                 </div>
             </div>
+                    <img class="piece piece-white queen"  src="">
+                    <img class="piece piece-white king"   src="">
+                    <img class="piece piece-white bishop" src="">
+                    <img class="piece piece-white knight" src="">
+                    <img class="piece piece-white rook"   src="">
+                    <img class="piece piece-white bishop" src="">
+                    <img class="piece piece-white knight" src="">
+                    <img class="piece piece-white rook"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-white pawn"   src="">
+                    <img class="piece piece-black bishop" src="">
+                    <img class="piece piece-black king"   src="">
+                    <img class="piece piece-black knight" src="">
+                    <img class="piece piece-black pawn"   src="">
+                    <img class="piece piece-black queen"  src="">
+                    <img class="piece piece-black rook"   src="">
+                    <img class="piece piece-black bishop" src="">
+                    <img class="piece piece-black knight" src="">
+                    <img class="piece piece-black rook"   src="">
+                    <img class="piece piece-black pawn"   src="">
+                    <img class="piece piece-black pawn"   src="">
+                    <img class="piece piece-black pawn"   src="">
+                    <img class="piece piece-black pawn"   src="">
+                    <img class="piece piece-black pawn"   src="">
+                    <img class="piece piece-black pawn"   src="">
+                    <img class="piece piece-black pawn"   src="">
+
         </div>
         <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
         <script>
@@ -98,14 +149,47 @@
                         else {
                             const squareColor = (row + col) % 2 === 0 ? 'square-light' : 'square-dark';
                             $board.append(`
-                                <div class="cell square ${squareColor}" data-row="${row}" data-col="${col}">
-                                    <img src="" alt="">
+                                <div class="cell square ${squareColor}" data-notation="${letters[col]}${row}">
                                 </div>
                             `);
                         }
                     }
                 }
+                reset();
             });
+function reset() {
+    const positions = {
+        'white rook': ['a1', 'h1'],
+        'white knight': ['b1', 'g1'],
+        'white bishop': ['c1', 'f1'],
+        'white queen': ['d1'],
+        'white king': ['e1'],
+        'white pawn': ['a2', 'b2', 'c2', 'd2', 'e2', 'f2', 'g2', 'h2'],
+        'black rook': ['a8', 'h8'],
+        'black knight': ['b8', 'g8'],
+        'black bishop': ['c8', 'f8'],
+        'black queen': ['d8'],
+        'black king': ['e8'],
+        'black pawn': ['a7', 'b7', 'c7', 'd7', 'e7', 'f7', 'g7', 'h7']
+    };
+    const counts = {};
+    $('.piece').each(function () {
+        const $piece = $(this);
+        console.log(this);
+        const color = $piece.hasClass('piece-white') ? 'white' : 'black';
+        const type = ['rook', 'knight', 'bishop', 'queen', 'king', 'pawn'].find(t => $piece.hasClass(t));
+        const key = `${color} ${type}`;
+        const position = positions[key]?.[counts[key] || 0];
+        const $square = $(`.square[data-notation="${position}"]`);
+        if (!position || !$square.length) {
+            console.error('Could not place:', this.className, position);
+            return;
+        }
+        $piece.attr("src", `https://raw.githubusercontent.com/lichess-org/lila/63b61af64fcb1e58e0f35c0c742b242ed22d58f3/public/piece/chess7/${color[0]}${type[0].toUpperCase()}.svg`)
+        $square.append(this);
+        counts[key] = (counts[key] || 0) + 1;
+    });
+}
         </script>
     </body>
 </html>
