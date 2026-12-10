@@ -33,7 +33,7 @@ def predict():
         return jsonify({"error": str(e)}), 400
     legal_uci = [move.uci() for move in board.legal_moves]
     if not legal_uci:
-        return jsonify({"error": "Game is over", "result": board.result()}), 400
+        return jsonify({"next_token": "GAME OVER", "result": board.result()})
     history_str = " ".join(history) if isinstance(history, list) else history
     token_ids = list(bos_ids)
     if history_str:
@@ -52,8 +52,7 @@ def predict():
         best_id = max(legal_token_ids, key=lambda tid: logits[tid])
         next_token = tokenizer.decode([best_id]).strip()
     else:
-        best_id = int(np.argmax(logits))
-        next_token = tokenizer.decode([best_id]).strip()
+        return jsonify({"error": "No legal moves found in tokenizer vocabulary"}), 500
     return jsonify({
         "next_token": next_token,
         "next_token_id": best_id,
@@ -73,4 +72,10 @@ def get_legal_moves():
         "result": board.result() if board.is_game_over() else None,
     })
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True, use_reloader=True)
+    a = input("HOST NAME (CLICK ENTER FOR 0.0.0.0): ")
+    b = input("PORT NAME (CLICK ENTER FOR 5001): ")
+    if a == "":
+        a = "0.0.0.0"
+    if b == "":
+        b = "5001"
+    app.run(host=a, port=int(b), debug=True, use_reloader=True)

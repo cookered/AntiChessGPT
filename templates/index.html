@@ -6,6 +6,11 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-MKn5NWVBEuQXJE7TSKSgPUmMiSCmVTfCsR+VSSeQpHnoyJQZZFn/kBn+Ht5jZDPQ" crossorigin="anonymous">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
         <link rel="icon" type="image/png" href="favicon.ico">
+        <script type="module">
+            import * as bootstrap from "https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js";
+            window.bootstrap = bootstrap;
+            window.dispatchEvent(new Event("bootstrap-ready"));
+        </script>
         <style>
             .grid-10x10 {
                 display: grid;
@@ -66,12 +71,30 @@
                     transform: scaleX(-1);
                 }
             }
-            .ghost {
-                
+            .circle {
+                width: 30%;
+                aspect-ratio: 1;
+                border-radius: 50%;
+                background: #00c853;
+                opacity: 0.65;
+                pointer-events: none;
+            }
+            .parent {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: auto;
+                z-index: 1;
+            }
+            .square {
+                position: relative;
             }
             .piece {
                 z-index: 1;
                 aspect-ratio: 1 / 1;
+                transition: all 0.5s ease-in-out;
             }
             .piece-black {
                 filter: drop-shadow(1px 1px 0 white)
@@ -99,6 +122,18 @@
         </style>
     </head>
     <body>
+        <dialog class="dialog dialog-slide-down" id="winner" aria-labelledby="slideDownDialogLabel">
+            <div class="dialog-header">
+                <h1 class="dialog-title" id="won">COOKED</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+            </div>
+            <div class="dialog-body">
+                <p id="wonn"></p>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" class="btn-solid theme-secondary" data-bs-dismiss="dialog" onclick="reset()">NEW GAME</button>
+            </div>
+        </dialog>
         <div class="container-fluid p-0 vh-100 overflow-hidden">
             <div class="row g-0 h-100">
                 <div class="col-12 md:col-auto h-100 resizable-panel"><div id="chessboard" class="grid-10x10 h-100 w-100 border border-2 border-emphasized player-white"></div></div>
@@ -141,78 +176,138 @@
         </div>
         <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
         <script>
-            history = [];
-            $(function () {
-                const letters = ["", "a", "b", "c", "d", "e", "f", "g", "h"];
-                const $board = $('#chessboard');
-                for (let row = 0; row < 10; row++) {
-                    for (let col = 0; col < 10; col++) {
-                        const isTopOrBottom = row === 0 || row === 9;
-                        const isLeftOrRight = col === 0 || col === 9;
-                        if (isTopOrBottom && isLeftOrRight) {
-                            $board.append('<div class="cell edge corner"></div>');
-                        }
-                        else if (isTopOrBottom) {
-                            $board.append(`<div class="cell edge">${letters[col]}</div>`);
-                        }
-                        else if (isLeftOrRight) {
-                            $board.append(`<div class="cell edge">${row}</div>`);
-                        }
-                        else {
-                            const squareColor = (row + col) % 2 === 0 ? 'square-light' : 'square-dark';
-                            $board.append(`
-                                <div class="cell square ${squareColor}" data-notation="${letters[col]}${row}">
-                                </div>
-                            `);
+            window.addEventListener("bootstrap-ready", () => {
+                const winning = new bootstrap.Dialog("#winner");
+                const history = [];
+                const config = {player: "white"};
+                let disabled = false;
+                $(function () {
+                    const letters = ["", "a", "b", "c", "d", "e", "f", "g", "h"];
+                    const $board = $('#chessboard');
+                    for (let row = 0; row < 10; row++) {
+                        for (let col = 0; col < 10; col++) {
+                            const isTopOrBottom = row === 0 || row === 9;
+                            const isLeftOrRight = col === 0 || col === 9;
+                            if (isTopOrBottom && isLeftOrRight) {
+                                $board.append('<div class="cell edge corner"></div>');
+                            }
+                            else if (isTopOrBottom) {
+                                $board.append(`<div class="cell edge">${letters[col]}</div>`);
+                            }
+                            else if (isLeftOrRight) {
+                                $board.append(`<div class="cell edge">${row}</div>`);
+                            }
+                            else {
+                                const squareColor = (row + col) % 2 === 0 ? 'square-light' : 'square-dark';
+                                $board.append(`
+                                    <div class="cell square ${squareColor}" data-notation="${letters[col]}${row}">
+                                    </div>
+                                `);
+                            }
                         }
                     }
-                }
-                reset();
-            });
-            function reset() {
-                const positions = {
-                    'white rook': ['a1', 'h1'],
-                    'white knight': ['b1', 'g1'],
-                    'white bishop': ['c1', 'f1'],
-                    'white queen': ['d1'],
-                    'white king': ['e1'],
-                    'white pawn': ['a2', 'b2', 'c2', 'd2', 'e2', 'f2', 'g2', 'h2'],
-                    'black rook': ['a8', 'h8'],
-                    'black knight': ['b8', 'g8'],
-                    'black bishop': ['c8', 'f8'],
-                    'black queen': ['d8'],
-                    'black king': ['e8'],
-                    'black pawn': ['a7', 'b7', 'c7', 'd7', 'e7', 'f7', 'g7', 'h7']
-                };
-                const counts = {};
-                $('.piece').each(function () {
-                    const $piece = $(this);
-                    console.log(this);
-                    const color = $piece.hasClass('piece-white') ? 'white' : 'black';
-                    const type = ['rook', 'knight', 'bishop', 'queen', 'king', 'pawn'].find(t => $piece.hasClass(t));
-                    const key = `${color} ${type}`;
-                    const position = positions[key]?.[counts[key] || 0];
-                    const $square = $(`.square[data-notation="${position}"]`);
-                    if (!position || !$square.length) {
-                        console.error('Could not place:', this.className, position);
-                        return;
-                    }
-                    $piece.attr("src", `https://raw.githubusercontent.com/lichess-org/lila/63b61af64fcb1e58e0f35c0c742b242ed22d58f3/public/piece/chess7/${color[0]}${type[0].toUpperCase()}.svg`)
-                    $square.append(this);
-                    counts[key] = (counts[key] || 0) + 1;
+                    reset();
                 });
-            }
-            $(".piece").click(function () {
-                notation = $(this).parent().attr("data-notation");
-                $.ajax({url: "/legal", type: "POST", contentType: "application/json", data: JSON.stringify({history: history}), success: function(response) {
-                    for (coo of response.legal_moves){
-                        respnot = [coo.slice(0,2), coo.slice(2)];
-                        if (respnot[0] == notation){
-                            alert($(".piece").find(`[data-notation="${respnot[1]}"]`));
-                            $(".piece").find(`[data-notation="${respnot[1]}"]`).append("<div class="parent"><div class="circle"></div></div>");
+                function reset() {
+                    winning.hide();
+                    history.length = 0;
+                    const positions = {
+                        'white rook': ['a1', 'h1'],
+                        'white knight': ['b1', 'g1'],
+                        'white bishop': ['c1', 'f1'],
+                        'white queen': ['d1'],
+                        'white king': ['e1'],
+                        'white pawn': ['a2', 'b2', 'c2', 'd2', 'e2', 'f2', 'g2', 'h2'],
+                        'black rook': ['a8', 'h8'],
+                        'black knight': ['b8', 'g8'],
+                        'black bishop': ['c8', 'f8'],
+                        'black queen': ['d8'],
+                        'black king': ['e8'],
+                        'black pawn': ['a7', 'b7', 'c7', 'd7', 'e7', 'f7', 'g7', 'h7']
+                    };
+                    const counts = {};
+                    $('.piece').each(function () {
+                        const $piece = $(this);
+                        const color = $piece.hasClass('piece-white') ? 'white' : 'black';
+                        const type = ['rook', 'knight', 'bishop', 'queen', 'king', 'pawn'].find(t => $piece.hasClass(t));
+                        const key = `${color} ${type}`;
+                        const position = positions[key]?.[counts[key] || 0];
+                        const $square = $(`.square[data-notation="${position}"]`);
+                        if (!position || !$square.length) {
+                            console.error('Could not place:', this.className, position);
+                            return;
                         }
+                        $piece.attr("src", `https://raw.githubusercontent.com/lichess-org/lila/63b61af64fcb1e58e0f35c0c742b242ed22d58f3/public/piece/chess7/${color[0]}${type === 'knight' ? 'N' : type === 'king' ? 'K' : type[0].toUpperCase()}.svg`)
+                        $square.append(this);
+                        counts[key] = (counts[key] || 0) + 1;
+                    });
+                }
+                window.reset = reset;
+                $("#chessboard").click(function(event) {
+                    const square = $(event.target).closest(".square");
+                    if (!square.length) return;
+                    if (square.find(".move-circle-parent").length > 0) return;
+                    $(".move-circle-parent").remove();
+                });
+                function win(result){
+                    let winner = "nobody";
+                    let loser = "everybody";
+                    if (result == "1-0"){
+                        winner = "white";
+                        loser = "black";
+                    } else if (result == "0-1"){
+                        winner = "black";
+                        loser = "white";
                     }
-                } });
+                    $("#won").text(winner.toUpperCase() + " WON");
+                    $("#wonn").text(loser + " got cooked...");
+                    winning.show();
+                }
+                $("#chessboard").on("click", ".square", function() {
+                    const square = $(this);
+                    const marker = square.children(".move-circle-parent");
+                    if (!marker.length || disabled) return;
+                    const from = marker.attr("data-notation");
+                    const to = square.attr("data-notation");
+                    const piece = $(`.square[data-notation="${from}"] > .piece`);
+                    if (!piece.length) return;
+                    square.empty().append(piece);
+                    history.push(from + to);
+                    disabled = true;
+                    $(".move-circle-parent").remove();
+                    $.ajax({
+                        url: "/predict",
+                        type: "POST",
+                        contentType: "application/json",
+                        data: JSON.stringify({history: history}),
+                        success: function(response) {
+                            if (response.next_token == "GAME OVER"){
+                                win(response.result);
+                                return;
+                            }
+                            const [from, to] = [response.next_token.slice(0, 2), response.next_token.slice(2)];
+                            const piece = $(`.square[data-notation="${from}"] > .piece`);
+                            $(`.square[data-notation="${to}"]`).empty().append(piece);
+                            history.push(response.next_token);
+                            disabled = false;
+                        },
+                        error: function() {
+                            disabled = false;
+                        }
+                    });
+                });
+                $("#chessboard").on("click", ".piece", function () {
+                    if (disabled) return;
+                    notation = $(this).parent().attr("data-notation");
+                    $.ajax({url: "/legal", type: "POST", contentType: "application/json", data: JSON.stringify({history: history}), success: function(response) {
+                        for (coo of response.legal_moves){
+                            respnot = [coo.slice(0,2), coo.slice(2)];
+                            if (respnot[0] == notation){
+                                $(`.square[data-notation="${respnot[1]}"]`).append(`<div class="parent move-circle-parent" data-notation="${respnot[0]}"><div class="circle"></div></div>`);
+                            }
+                        }
+                    } });
+                });
             });
         </script>
     </body>
