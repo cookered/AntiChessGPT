@@ -4,6 +4,7 @@ print("loading...")
 import numpy as np
 import keras, chess, chess.variant
 from flask import Flask, request, jsonify, render_template
+from scipy.special import softmax
 from tokenizers import Tokenizer
 app = Flask(__name__)
 MAX_LEN = 256
@@ -11,6 +12,16 @@ tokenizer = Tokenizer.from_file("tokenizer.json")
 model = keras.models.load_model("model.keras")
 bos_ids = tokenizer.encode("[BOS]").ids
 pad_id = tokenizer.token_to_id("[PAD]") or 0
+import numpy as np
+
+def sample_token(legal_token_ids, logits, temperature=0):
+    if temperature == 0:
+        return max(legal_token_ids, key=lambda tid: logits[tid])
+    legal_logits = np.array([logits[tid] for tid in legal_token_ids], dtype=np.float64)
+    scaled_logits = legal_logits / temperature
+    exp_logits = np.exp(scaled_logits - np.max(scaled_logits))
+    probs = exp_logits / np.sum(exp_logits)
+    return np.random.choice(legal_token_ids, p=probs)
 def build_board(uci_moves: list[str] | str) -> chess.variant.AntichessBoard:
     board = chess.variant.AntichessBoard()
     moves = uci_moves.split() if isinstance(uci_moves, str) else uci_moves
@@ -27,6 +38,7 @@ def main():
 def predict():
     data = request.get_json(silent=True) or {}
     history = data.get("history", "")
+    temperature = data.get("temperature", 0)
     try:
         board = build_board(history)
     except ValueError as e:
@@ -48,8 +60,8 @@ def predict():
         tid for uci in legal_uci
         if (tid := tokenizer.token_to_id(uci)) is not None
     ]
-    if legal_token_ids:
-        best_id = max(legal_token_ids, key=lambda tid: logits[tid])
+    if legal_token_ids:        
+        best_id = sample_token(legal_token_ids, logits, temperature or 0)
         next_token = tokenizer.decode([best_id]).strip()
     else:
         return jsonify({"error": "No legal moves found in tokenizer vocabulary"}), 500

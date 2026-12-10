@@ -139,6 +139,14 @@
                 <div class="col-12 md:col-auto h-100 resizable-panel"><div id="chessboard" class="grid-10x10 h-100 w-100 border border-2 border-emphasized player-white"></div></div>
                 <div class="col h-100 bg-1 p-3 d-none md:d-block border border-2 border-emphasized">
                     <h1>PLAY ANTICHESS AGAINST ANTICHESSGPT</h1>
+                    <label for="predictor" class="form-label">Volume</label>
+                    <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-robot fs-5 text-body-secondary" aria-hidden="true"></i>
+                    <div class="form-range flex-grow-1" data-bs-bubble>
+                        <input type="range" class="form-range-input" id="predictor" min="0" max="2" value="0" step="0.0001">
+                    </div>
+                    <i class="bi bi-robot fs-5 text-body-secondary" aria-hidden="true"></i>
+                    </div>
                 </div>
             </div>
                     <img class="piece piece-white queen"  src="">
@@ -179,7 +187,7 @@
             window.addEventListener("bootstrap-ready", () => {
                 const winning = new bootstrap.Dialog("#winner");
                 const history = [];
-                const config = {player: "white"};
+                const config = {player: "white", temperature: 0};
                 let disabled = false;
                 $(function () {
                     const letters = ["", "a", "b", "c", "d", "e", "f", "g", "h"];
@@ -211,6 +219,9 @@
                 function reset() {
                     winning.hide();
                     history.length = 0;
+                    $(".square").each(function(){
+                        $(this).html("");
+                    });
                     const positions = {
                         'white rook': ['a1', 'h1'],
                         'white knight': ['b1', 'g1'],
@@ -238,7 +249,7 @@
                             return;
                         }
                         $piece.attr("src", `https://raw.githubusercontent.com/lichess-org/lila/63b61af64fcb1e58e0f35c0c742b242ed22d58f3/public/piece/chess7/${color[0]}${type === 'knight' ? 'N' : type === 'king' ? 'K' : type[0].toUpperCase()}.svg`)
-                        $square.append(this);
+                        $square.append($piece.clone());
                         counts[key] = (counts[key] || 0) + 1;
                     });
                 }
