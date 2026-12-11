@@ -139,14 +139,18 @@
                 <div class="col-12 md:col-auto h-100 resizable-panel"><div id="chessboard" class="grid-10x10 h-100 w-100 border border-2 border-emphasized player-white"></div></div>
                 <div class="col h-100 bg-1 p-3 d-none md:d-block border border-2 border-emphasized">
                     <h1>PLAY ANTICHESS AGAINST ANTICHESSGPT</h1>
-                    <label for="predictor" class="form-label">Volume</label>
                     <div class="d-flex align-items-center gap-3">
                     <i class="bi bi-robot fs-5 text-body-secondary" aria-hidden="true"></i>
                     <div class="form-range flex-grow-1" data-bs-bubble>
                         <input type="range" class="form-range-input" id="predictor" min="0" max="2" value="0" step="0.0001">
                     </div>
-                    <i class="bi bi-robot fs-5 text-body-secondary" aria-hidden="true"></i>
+                    <i class="bi bi-person-fill fs-5 text-body-secondary" aria-hidden="true"></i>
                     </div>
+                    <select class="form-control" id="colorSelect">
+                        <option value="white">PLAY AS WHITE</option>
+                        <option value="black">PLAY AS BLACK</option>
+                    </select>
+                    <button onclick="reset()" class="btn">NEW GAME</button>
                 </div>
             </div>
                     <img class="piece piece-white queen"  src="">
@@ -222,6 +226,11 @@
                     $(".square").each(function(){
                         $(this).html("");
                     });
+                    config.temerature = parseFloat($("#predictor").val());
+                    config.player = $("#colorSelect").val();
+                    alert("player-" + config.player == "black" ? "black":"white");
+                    $("#chessboard").removeClass("player-" + config.player == "white" ? "black":"white");
+                    $("#chessboard").addClass("player-" + config.player == "black" ? "black":"white");
                     const positions = {
                         'white rook': ['a1', 'h1'],
                         'white knight': ['b1', 'g1'],
@@ -264,11 +273,11 @@
                     let winner = "nobody";
                     let loser = "everybody";
                     if (result == "1-0"){
-                        winner = "white";
-                        loser = "black";
+                        winner = config.player == "white" ? "you":"AntiChessGPT"
+                        loser = config.player == "black" ? "you":"AntiChessGPT"
                     } else if (result == "0-1"){
-                        winner = "black";
-                        loser = "white";
+                        winner = config.player == "black" ? "you":"AntiChessGPT"
+                        loser = config.player == "white" ? "you":"AntiChessGPT"
                     }
                     $("#won").text(winner.toUpperCase() + " WON");
                     $("#wonn").text(loser + " got cooked...");
@@ -280,7 +289,7 @@
                     if (!marker.length || disabled) return;
                     const from = marker.attr("data-notation");
                     const to = square.attr("data-notation");
-                    const piece = $(`.square[data-notation="${from}"] > .piece`);
+                    const piece = $(`.square[data-notation="${from}"] > .piece`);''
                     if (!piece.length) return;
                     square.empty().append(piece);
                     history.push(from + to);
@@ -290,7 +299,7 @@
                         url: "/predict",
                         type: "POST",
                         contentType: "application/json",
-                        data: JSON.stringify({history: history}),
+                        data: JSON.stringify({history: history, temperature: config.temerature}),
                         success: function(response) {
                             if (response.next_token == "GAME OVER"){
                                 win(response.result);

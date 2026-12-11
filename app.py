@@ -21,7 +21,7 @@ def sample_token(legal_token_ids, logits, temperature=0):
     scaled_logits = legal_logits / temperature
     exp_logits = np.exp(scaled_logits - np.max(scaled_logits))
     probs = exp_logits / np.sum(exp_logits)
-    return np.random.choice(legal_token_ids, p=probs)
+    return int(np.random.choice(legal_token_ids, p=probs))
 def build_board(uci_moves: list[str] | str) -> chess.variant.AntichessBoard:
     board = chess.variant.AntichessBoard()
     moves = uci_moves.split() if isinstance(uci_moves, str) else uci_moves
