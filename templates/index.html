@@ -21,7 +21,6 @@
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                overflow: hidden;
                 user-select: none;
             }
             .cell img {
@@ -79,6 +78,26 @@
                 opacity: 0.65;
                 pointer-events: none;
             }
+            .square {
+                position: relative;
+                z-index: 1;
+            }
+
+            .square.active-destination {
+                z-index: 100;
+            }
+
+            .piece {
+                position: relative;
+                z-index: 10;
+                aspect-ratio: 1 / 1;
+            }
+
+            .piece.moving {
+                z-index: 100;
+                transition: transform 0.1s ease-in-out;
+            }
+
             .parent {
                 position: absolute;
                 inset: 0;
@@ -86,15 +105,7 @@
                 align-items: center;
                 justify-content: center;
                 pointer-events: auto;
-                z-index: 1;
-            }
-            .square {
-                position: relative;
-            }
-            .piece {
-                z-index: 1;
-                aspect-ratio: 1 / 1;
-                transition: all 0.5s ease-in-out;
+                z-index: 50;
             }
             .piece-black {
                 filter: drop-shadow(1px 1px 0 white)
@@ -189,6 +200,23 @@
         <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
         <script>
             window.addEventListener("bootstrap-ready", () => {
+                function movePieceSmoothly($fromSquare, $toSquare) {
+                    const $piece = $fromSquare.children(".piece");
+                    if (!$piece.length) return;
+                    const firstRect = $piece[0].getBoundingClientRect();
+                    $toSquare.empty().append($piece);
+                    const lastRect = $piece[0].getBoundingClientRect();
+                    let deltaX = firstRect.left - lastRect.left;
+                    let deltaY = firstRect.top - lastRect.top;
+                    $piece.removeClass("moving");
+                    $piece.css("transform", `translate(${deltaX}px, ${deltaY}px)`);
+                    $piece[0].offsetHeight;
+                    $piece.addClass("moving");
+                    $piece.css("transform", "translate(0, 0)");
+                    $piece.one("transitionend", function () {
+                        $(this).removeClass("moving").css("transform", "");
+                    });
+                }
                 const winning = new bootstrap.Dialog("#winner");
                 const history = [];
                 const config = {player: "white", temperature: 0};
@@ -228,9 +256,8 @@
                     });
                     config.temerature = parseFloat($("#predictor").val());
                     config.player = $("#colorSelect").val();
-                    alert("player-" + config.player == "black" ? "black":"white");
-                    $("#chessboard").removeClass("player-" + config.player == "white" ? "black":"white");
-                    $("#chessboard").addClass("player-" + config.player == "black" ? "black":"white");
+                    $("#chessboard").removeClass(`player-${config.player == "white" ? "black":"white"}`);
+                    $("#chessboard").addClass(`player-${config.player == "black" ? "black":"white"}`);
                     const positions = {
                         'white rook': ['a1', 'h1'],
                         'white knight': ['b1', 'g1'],
@@ -261,6 +288,30 @@
                         $square.append($piece.clone());
                         counts[key] = (counts[key] || 0) + 1;
                     });
+                    if (config.player == "black"){
+                        disabled = true;
+                        $(".move-circle-parent").remove();
+                        $.ajax({
+                            url: "/predict",
+                            type: "POST",
+                            contentType: "application/json",
+                            data: JSON.stringify({history: history, temperature: config.temerature}),
+                            success: function(response) {
+                                if (response.next_token == "GAME OVER"){
+                                    win(response.result);
+                                    return;
+                                }
+                                const [from, to] = [response.next_token.slice(0, 2), response.next_token.slice(2)];
+                                const piece = $(`.square[data-notation="${from}"] > .piece`);
+                                $(`.square[data-notation="${to}"]`).empty().append(piece);
+                                history.push(response.next_token);
+                                disabled = false;
+                            },
+                            error: function() {
+                                disabled = false;
+                            }
+                        });
+                    }
                 }
                 window.reset = reset;
                 $("#chessboard").click(function(event) {
@@ -289,9 +340,12 @@
                     if (!marker.length || disabled) return;
                     const from = marker.attr("data-notation");
                     const to = square.attr("data-notation");
-                    const piece = $(`.square[data-notation="${from}"] > .piece`);''
-                    if (!piece.length) return;
-                    square.empty().append(piece);
+                    const $fromSquare = $(`.square[data-notation="${from}"]`);
+                    if (!$fromSquare.children(".piece").length) return;
+                    movePieceSmoothly($fromSquare, square);
+                    if (to[1] == "8" || to[1] == "1"){
+                        
+                    }
                     history.push(from + to);
                     disabled = true;
                     $(".move-circle-parent").remove();
@@ -306,8 +360,10 @@
                                 return;
                             }
                             const [from, to] = [response.next_token.slice(0, 2), response.next_token.slice(2)];
-                            const piece = $(`.square[data-notation="${from}"] > .piece`);
-                            $(`.square[data-notation="${to}"]`).empty().append(piece);
+                            movePieceSmoothly(
+                                $(`.square[data-notation="${from}"]`),
+                                $(`.square[data-notation="${to}"]`)
+                            );
                             history.push(response.next_token);
                             disabled = false;
                         },
