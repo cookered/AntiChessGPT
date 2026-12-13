@@ -1,6 +1,5 @@
 import os
-os.environ["KERAS_BACKEND"] = "jax"
-print("loading...")
+os.environ["KERAS_BACKEND"] = "torch"
 import numpy as np
 import keras, chess, chess.variant
 from flask import Flask, request, jsonify, render_template
@@ -9,11 +8,13 @@ from tokenizers import Tokenizer
 app = Flask(__name__)
 MAX_LEN = 256
 tokenizer = Tokenizer.from_file("tokenizer.json")
-model = keras.models.load_model("model.keras")
-bos_ids = tokenizer.encode("[BOS]").ids
+if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+    print("Loading model...")
+    model = keras.models.load_model("model.keras", compile=False)
+    print("Model loaded!")
+else:
+    model = Nonebos_ids = tokenizer.encode("[BOS]").ids
 pad_id = tokenizer.token_to_id("[PAD]") or 0
-import numpy as np
-
 def sample_token(legal_token_ids, logits, temperature=0):
     if temperature == 0:
         return max(legal_token_ids, key=lambda tid: logits[tid])
@@ -84,10 +85,12 @@ def get_legal_moves():
         "result": board.result() if board.is_game_over() else None,
     })
 if __name__ == "__main__":
-    a = input("HOST NAME (CLICK ENTER FOR 0.0.0.0): ")
-    b = input("PORT NAME (CLICK ENTER FOR 5001): ")
-    if a == "":
-        a = "0.0.0.0"
-    if b == "":
-        b = "5001"
+    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
+        a = input("HOST NAME (CLICK ENTER FOR 0.0.0.0): ") or "0.0.0.0"
+        b = input("PORT NAME (CLICK ENTER FOR 5001): ") or "5001"
+        os.environ["FLASK_HOST"] = a
+        os.environ["FLASK_PORT"] = b
+    else:
+        a = os.environ["FLASK_HOST"]
+        b = os.environ["FLASK_PORT"]
     app.run(host=a, port=int(b), debug=True, use_reloader=True)
