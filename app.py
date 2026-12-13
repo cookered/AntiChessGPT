@@ -3,7 +3,6 @@ os.environ["KERAS_BACKEND"] = "torch"
 import numpy as np
 import keras, chess, chess.variant
 from flask import Flask, request, jsonify, render_template
-from scipy.special import softmax
 from tokenizers import Tokenizer
 app = Flask(__name__)
 MAX_LEN = 256
