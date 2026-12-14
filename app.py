@@ -4,6 +4,7 @@ import numpy as np
 import keras, chess, chess.variant
 from flask import Flask, request, jsonify, render_template
 from tokenizers import Tokenizer
+import colors
 app = Flask(__name__)
 MAX_LEN = 256
 tokenizer = Tokenizer.from_file("tokenizer.json")
@@ -12,7 +13,8 @@ if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
     model = keras.models.load_model("model.keras", compile=False)
     print("Model loaded!")
 else:
-    model = Nonebos_ids = tokenizer.encode("[BOS]").ids
+    model = None
+bos_ids = tokenizer.encode("[BOS]").ids
 pad_id = tokenizer.token_to_id("[PAD]") or 0
 def sample_token(legal_token_ids, logits, temperature=0):
     if temperature == 0:
@@ -34,6 +36,21 @@ def build_board(uci_moves: list[str] | str) -> chess.variant.AntichessBoard:
 @app.route("/")
 def main():
     return render_template("index.html")
+@app.route("/log-client-error", methods=["POST"])
+def log_client_error():
+    data = request.get_json(silent=True) or {}
+    try:
+        print(colors.red, end="")
+        print("\n=== BROWSER ERROR RECEIVED ===")
+        print(f"Type:    {data.get('type')}")
+        print(f"Message: {data.get('message')}")
+        print(f"Source:  {data.get('source')} (Line: {data.get('line')})")
+        if data.get('stack'):
+            print(f"Stack:\n{data.get('stack')}")
+        print("==============================\n")
+    finally:
+        print(getattr(colors, "reset", "\033[0m"), end="", flush=True)
+    return jsonify({"status": "logged"}), 200
 @app.post("/predict")
 def predict():
     data = request.get_json(silent=True) or {}

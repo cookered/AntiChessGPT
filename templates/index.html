@@ -130,12 +130,33 @@
                 background-position: center;
                 background-size: contain;
             }
+            .piece-tooltip img[data-piece] {
+                width: 36px;
+                height: 36px;
+                cursor: pointer;
+                transition: transform 0.1s ease;
+            }
+            .piece-tooltip img[data-piece]:hover {
+                transform: scale(1.15);
+            }
+.piece-tooltip {
+    pointer-events: auto;
+    z-index: 10000 !important;
+    opacity: 1 !important;
+}
+.piece-tooltip .tooltip-inner {
+    max-width: none !important;
+    background-color: #212529;
+    border: 1px solid #495057;
+    border-radius: 6px;
+    padding: 6px;
+}
         </style>
     </head>
     <body>
         <dialog class="dialog dialog-slide-down" id="winner" aria-labelledby="slideDownDialogLabel">
             <div class="dialog-header">
-                <h1 class="dialog-title" id="won">COOKED</h1>
+                <h1 class="dialog-title" id="won"> </h1>
                 <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
             <div class="dialog-body">
@@ -199,6 +220,55 @@
         </div>
         <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
         <script>
+            (function() {
+                function sendErrorToBackend(errorPayload) {
+                    fetch('/log-client-error', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(errorPayload),
+                        keepalive: true
+                    }).catch(() => {});
+                }
+                window.addEventListener('error', function(event) {
+                    if (event.target && (event.target.src || event.target.href)) {
+                        sendErrorToBackend({
+                            type: 'HTML Resource Load Error',
+                            message: `Failed to load <${event.target.tagName.toLowerCase()}>`,
+                            source: event.target.src || event.target.href,
+                            line: 'N/A'
+                        });
+                    } else {
+                        sendErrorToBackend({
+                            type: 'JS Runtime Error',
+                            message: event.message,
+                            source: event.filename,
+                            line: `${event.lineno}:${event.colno}`,
+                            stack: event.error ? event.error.stack : null
+                        });
+                    }
+                }, true);
+                window.addEventListener('unhandledrejection', function(event) {
+                    sendErrorToBackend({
+                        type: 'Unhandled Promise Rejection',
+                        message: event.reason ? (event.reason.message || String(event.reason)) : 'Unknown Promise Error',
+                        source: window.location.href,
+                        line: 'N/A',
+                        stack: event.reason ? event.reason.stack : null
+                    });
+                });
+                const originalConsoleError = console.error;
+                console.error = function(...args) {
+                    sendErrorToBackend({
+                        type: 'console.error',
+                        message: args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' '),
+                        source: window.location.href,
+                        line: 'N/A'
+                    });
+                    originalConsoleError.apply(console, args);
+                };
+            })();
+        </script>
+        <script>
             window.addEventListener("bootstrap-ready", () => {
                 function movePieceSmoothly($fromSquare, $toSquare) {
                     const $piece = $fromSquare.children(".piece");
@@ -248,6 +318,50 @@
                     }
                     reset();
                 });
+function setupPieceTooltip(triggerEl, color, onSelect) {
+    if (!triggerEl) return null;
+
+    triggerEl.removeAttribute('title');
+    triggerEl.removeAttribute('data-bs-original-title');
+
+    const pieces = ['queen', 'rook', 'bishop', 'knight', 'king'];
+    const imagesHTML = pieces
+        .map(
+            (piece) =>
+                `<img src="https://githubusercontent.com{color[0]}${piece === 'knight' ? 'N' : piece === 'king' ? 'K' : piece[0].toUpperCase()}.svg" data-piece="${piece}" class="piece piece-${color} ${piece}">`
+        )
+        .join('');
+
+    const existing = window.bootstrap.Tooltip.getInstance(triggerEl);
+    if (existing) existing.dispose();
+
+    const tooltip = new window.bootstrap.Tooltip(triggerEl, {
+        container: 'body', // MUST be 'body' so #chessboard's transform: scaleY(-1) doesn't flip or trap it
+        trigger: 'manual',
+        placement: 'top',
+        html: true,
+        sanitize: false,
+        customClass: 'piece-tooltip',
+        title: `<div class="d-flex gap-2 p-1">${imagesHTML}</div>`
+    });
+
+    tooltip.show();
+
+    const handlePieceClick = (e) => {
+        const img = e.target.closest('.piece-tooltip img[data-piece]');
+        if (!img) return;
+        document.removeEventListener('click', handlePieceClick);
+        tooltip.dispose();
+        onSelect(img.dataset.piece, color);
+    };
+
+    setTimeout(() => {
+        document.addEventListener('click', handlePieceClick);
+    }, 0);
+
+    return tooltip;
+}
+
                 function reset() {
                     winning.hide();
                     history.length = 0;
@@ -374,6 +488,7 @@
                 });
                 $("#chessboard").on("click", ".piece", function () {
                     if (disabled) return;
+                    setupPieceTooltip("black", function(){}, this);
                     notation = $(this).parent().attr("data-notation");
                     $.ajax({url: "/legal", type: "POST", contentType: "application/json", data: JSON.stringify({history: history}), success: function(response) {
                         for (coo of response.legal_moves){
