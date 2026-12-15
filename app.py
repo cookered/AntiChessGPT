@@ -4,13 +4,13 @@ import numpy as np
 import keras, chess, chess.variant
 from flask import Flask, request, jsonify, render_template
 from tokenizers import Tokenizer
-import colors
+import stuff.colors as colors
 app = Flask(__name__)
 MAX_LEN = 256
-tokenizer = Tokenizer.from_file("tokenizer.json")
+tokenizer = Tokenizer.from_file("stuff/tokenizer")
 if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
     print("Loading model...")
-    model = keras.models.load_model("model.keras", compile=False)
+    model = keras.models.load_model("stuff/model.keras", compile=False)
     print("Model loaded!")
 else:
     model = None
