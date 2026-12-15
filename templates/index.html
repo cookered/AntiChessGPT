@@ -56,6 +56,9 @@
             .square-dark {
                 background-color: black;
             }
+            #chessboard.mono-piece-theme {
+                border: none !important;
+            }
             #chessboard.player-white {
                 transform: scaleY(-1);
 
@@ -139,18 +142,60 @@
             .piece-tooltip img[data-piece]:hover {
                 transform: scale(1.15);
             }
-.piece-tooltip {
-    pointer-events: auto;
-    z-index: 10000 !important;
-    opacity: 1 !important;
-}
-.piece-tooltip .tooltip-inner {
-    max-width: none !important;
-    background-color: #212529;
-    border: 1px solid #495057;
-    border-radius: 6px;
-    padding: 6px;
-}
+            .piece-tooltip {
+                pointer-events: auto;
+                z-index: 10000 !important;
+                opacity: 1 !important;
+            }
+            .piece-tooltip .tooltip-inner {
+                max-width: none !important;
+                background-color: #212529;
+                border: 1px solid #495057;
+                border-radius: 6px;
+                padding: 6px;
+            }
+
+            .piece-theme-picker {
+                position: relative;
+            }
+            .piece-theme-menu {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                z-index: 200;
+                max-height: 320px;
+                overflow-y: auto;
+                padding: 4px;
+                border: 1px solid var(--bs-border-color, #495057);
+                border-radius: 6px;
+                background: var(--bs-body-bg, #212529);
+            }
+            .piece-theme-option {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 6px 8px;
+                border: 0;
+                border-radius: 4px;
+                color: inherit;
+                background: transparent;
+                text-align: left;
+            }
+            .piece-theme-option:hover,
+            .piece-theme-option.selected {
+                background: var(--bs-secondary-bg, #495057);
+            }
+            .piece-theme-option img {
+                width: 28px;
+                height: 28px;
+                object-fit: contain;
+            }
+            #leg {
+                width: 100%;
+                text-align: center;
+            }
         </style>
     </head>
     <body>
@@ -167,56 +212,137 @@
             </div>
         </dialog>
         <div class="container-fluid p-0 vh-100 overflow-hidden">
-            <div class="row g-0 h-100">
-                <div class="col-12 md:col-auto h-100 resizable-panel"><div id="chessboard" class="grid-10x10 h-100 w-100 border border-2 border-emphasized player-white"></div></div>
-                <div class="col h-100 bg-1 p-3 d-none md:d-block border border-2 border-emphasized">
-                    <h1>PLAY ANTICHESS AGAINST ANTICHESSGPT</h1>
-                    <div class="d-flex align-items-center gap-3">
-                    <i class="bi bi-robot fs-5 text-body-secondary" aria-hidden="true"></i>
-                    <div class="form-range flex-grow-1" data-bs-bubble>
-                        <input type="range" class="form-range-input" id="predictor" min="0" max="2" value="0" step="0.0001">
+            <div class="row g-0 h-100 flex-column md:flex-row flex-nowrap">
+                <div class="col-12 md:col-auto md:h-100 resizable-panel">
+                    <div id="chessboard" class="grid-10x10 h-100 w-100 border border-2 border-emphasized player-white"></div>
+                </div>
+                <div class="col-12 md:col flex-grow-1 md:h-100 bg-1 p-3 border border-2 border-emphasized d-flex flex-column justify-content-between overflow-y-auto">
+                    <h1 class="mb-0">PLAY ANTICHESS AGAINST ANTICHESSGPT</h1>
+                    <div class="space-y-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <i class="bi bi-robot fs-5 text-body-secondary" aria-hidden="true"></i>
+                            <div class="form-range flex-grow-1" data-bs-bubble>
+                                <input type="range" class="form-range-input" id="predictor" min="0" max="2" value="0" step="0.0001">
+                            </div>
+                            <i class="bi bi-person-fill fs-5 text-body-secondary" aria-hidden="true"></i>
+                        </div>
+                        <label for="botSpeed" class="form-label">AntiChessGPT SPEED (HOW LONG IT WAITS BEFORE MOVING (IN SECONDS)):</label>
+                        <div class="form-range" data-bs-bubble>
+                            <input type="range" class="form-range-input" id="botSpeed" min="0" max="1" value="0" step="0.001">
+                        </div>
+                        <select class="form-control d-none" id="colorSelect">
+                            <option value="white">PLAY AS WHITE</option>
+                            <option value="black">PLAY AS BLACK</option>
+                        </select>
+                        <div class="piece-theme-picker">
+                            <button type="button" class="form-control d-flex align-items-center justify-content-between" id="colorSelectButton" aria-expanded="false">
+                                <span id="colorSelectLabel">PLAY AS WHITE</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <div id="colorSelectMenu" class="piece-theme-menu d-none"></div>
+                        </div>
+                        <select class="form-control d-none" id="pieceTheme">
+                            <option value="alpha">alpha</option>
+                            <option value="anarcandy">anarcandy</option>
+                            <option value="california">california</option>
+                            <option value="caliente">caliente</option>
+                            <option value="cardinal">cardinal</option>
+                            <option value="cburnett">cburnett</option>
+                            <option value="celtic">celtic</option>
+                            <option value="chess7" selected>chess7</option>
+                            <option value="chessnut">chessnut</option>
+                            <option value="companion">companion</option>
+                            <option value="cooke">cooke</option>
+                            <option value="disguised">disguised</option>
+                            <option value="dubrovny">dubrovny</option>
+                            <option value="fantasy">fantasy</option>
+                            <option value="fresca">fresca</option>
+                            <option value="firi">Firi</option>
+                            <option value="gioco">gioco</option>
+                            <option value="icpieces">icpieces</option>
+                            <option value="kiwen-suwi">kiwen-suwi</option>
+                            <option value="leipzig">leipzig</option>
+                            <option value="letter">letter</option>
+                            <option value="maestro">maestro</option>
+                            <option value="merida">merida</option>
+                            <option value="minimal-warmth">minimal-warmth</option>
+                            <option value="mono">mono</option>
+                            <option value="monarchy">monarchy</option>
+                            <option value="mpchess">mpchess</option>
+                            <option value="pixel">pixel</option>
+                            <option value="pirouetti">pirouetti</option>
+                            <option value="reillycraig">reillycraig</option>
+                            <option value="rhosgfx">rhosgfx</option>
+                            <option value="riohacha">riohacha</option>
+                            <option value="shahi-ivory-brown">shahi-ivory-brown</option>
+                            <option value="shapes">shapes</option>
+                            <option value="spatial">spatial</option>
+                            <option value="staunty">staunty</option>
+                            <option value="tatiana">tatiana</option>
+                            <option value="totoy">totoy</option>
+                            <option value="xkcd">xkcd</option>
+                        </select>
+                        <div class="piece-theme-picker">
+                            <button type="button" class="form-control d-flex align-items-center justify-content-between" id="pieceThemeButton" aria-expanded="false">
+                                <span id="pieceThemeLabel">chess7</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <div id="pieceThemeMenu" class="piece-theme-menu d-none"></div>
+                        </div>
+                        <label for="dsc" class="form-label">DARK SQUARE COLOR:</label>
+                        <input type="color" class="form-control form-control-color" id="dsc" value="#000000" title="CHOOSE COLOR FOR DARK SQUARES">
+                        <label for="lsc" class="form-label">LIGHT SQUARE COLOR:</label>
+                        <input type="color" class="form-control form-control-color" id="lsc" value="#FFFFFF" title="CHOOSE COLOR FOR LIGHT SQUARES">
+                        <label for="ldc" class="form-label">LEGAL DOTS COLOR:</label>
+                        <input type="color" class="form-control form-control-color" id="ldc" value="#00c853" title="CHOOSE COLOR FOR LEGAL DOTS">
+                        <label for="ldo" class="form-label">LEGAL DOTS OPACITY:</label>
+                        <div class="form-range" data-bs-bubble>
+                            <input type="range" class="form-range-input" id="ldo" min="0" max="1" value="0.65" step="0.01">
+                        </div>
                     </div>
-                    <i class="bi bi-person-fill fs-5 text-body-secondary" aria-hidden="true"></i>
+                    <div class="space-y-4">
+                        <div class="d-grid gap-2">
+                            <button onclick="reset(1)" class="btn">NEW GAME (YOU VS ANTICHESSGPT)</button>
+                            <button onclick="reset(2)" class="btn">NEW GAME (ANTICHESSGPT VS ANTICHESSGPT)</button>
+                        </div>
+                        <div class="alert text-center theme-primary">
+                            <p id="leg">CLICK A PIECE TO SEE LEGAL MOVES</p>
+                        </div>
                     </div>
-                    <select class="form-control" id="colorSelect">
-                        <option value="white">PLAY AS WHITE</option>
-                        <option value="black">PLAY AS BLACK</option>
-                    </select>
-                    <button onclick="reset()" class="btn">NEW GAME</button>
                 </div>
             </div>
-                    <img class="piece piece-white queen"  src="">
-                    <img class="piece piece-white king"   src="">
-                    <img class="piece piece-white bishop" src="">
-                    <img class="piece piece-white knight" src="">
-                    <img class="piece piece-white rook"   src="">
-                    <img class="piece piece-white bishop" src="">
-                    <img class="piece piece-white knight" src="">
-                    <img class="piece piece-white rook"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-white pawn"   src="">
-                    <img class="piece piece-black bishop" src="">
-                    <img class="piece piece-black king"   src="">
-                    <img class="piece piece-black knight" src="">
-                    <img class="piece piece-black pawn"   src="">
-                    <img class="piece piece-black queen"  src="">
-                    <img class="piece piece-black rook"   src="">
-                    <img class="piece piece-black bishop" src="">
-                    <img class="piece piece-black knight" src="">
-                    <img class="piece piece-black rook"   src="">
-                    <img class="piece piece-black pawn"   src="">
-                    <img class="piece piece-black pawn"   src="">
-                    <img class="piece piece-black pawn"   src="">
-                    <img class="piece piece-black pawn"   src="">
-                    <img class="piece piece-black pawn"   src="">
-                    <img class="piece piece-black pawn"   src="">
-                    <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-white queen"  src="">
+                <img class="piece piece-white king"   src="">
+                <img class="piece piece-white bishop" src="">
+                <img class="piece piece-white knight" src="">
+                <img class="piece piece-white rook"   src="">
+                <img class="piece piece-white bishop" src="">
+                <img class="piece piece-white knight" src="">
+                <img class="piece piece-white rook"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-white pawn"   src="">
+                <img class="piece piece-black bishop" src="">
+                <img class="piece piece-black king"   src="">
+                <img class="piece piece-black knight" src="">
+                <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-black queen"  src="">
+                <img class="piece piece-black rook"   src="">
+                <img class="piece piece-black bishop" src="">
+                <img class="piece piece-black knight" src="">
+                <img class="piece piece-black rook"   src="">
+                <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-black pawn"   src="">
+                <img class="piece piece-black pawn"   src="">
         </div>
         <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
         <script>
@@ -276,21 +402,88 @@
                     const firstRect = $piece[0].getBoundingClientRect();
                     $toSquare.empty().append($piece);
                     const lastRect = $piece[0].getBoundingClientRect();
-                    let deltaX = firstRect.left - lastRect.left;
-                    let deltaY = firstRect.top - lastRect.top;
-                    $piece.removeClass("moving");
-                    $piece.css("transform", `translate(${deltaX}px, ${deltaY}px)`);
+                    const deltaX = firstRect.left - lastRect.left;
+                    const deltaY = firstRect.top - lastRect.top;
+                    $piece.removeClass("moving").css("transform", `translate(${deltaX}px, ${deltaY}px)`);
                     $piece[0].offsetHeight;
-                    $piece.addClass("moving");
-                    $piece.css("transform", "translate(0, 0)");
+                    $piece.addClass("moving").css("transform", "translate(0, 0)");
                     $piece.one("transitionend", function () {
                         $(this).removeClass("moving").css("transform", "");
                     });
                 }
+                const pieceUrl = (color, type, theme = config.theme) => {
+                const name = theme == "mono" ? (type === "knight" ? "N" : type === "king" ? "K" : type[0].toUpperCase()):(theme === "disguised" ? color[0]: color[0] + (type === "knight" ? "N" : type === "king" ? "K" : type[0].toUpperCase()));
+                const extension = ["Firi", "monarchy"].includes(theme) ? "webp" : "svg";
+                return `/static/pieces/${theme}/${name}.${extension}`;
+                };
+                const promotionTypes = {q: "queen", r: "rook", b: "bishop", n: "knight"};
+                function promotePiece($piece, color, type) {
+                    $piece.removeClass("pawn queen rook bishop knight king").addClass(type).attr("src", pieceUrl(color, type));
+                }
+                function applyUciMove(move) {
+                    const from = move.slice(0, 2);
+                    const to = move.slice(2, 4);
+                    const promotion = move[4];
+                    const $from = $(`.square[data-notation="${from}"]`);
+                    const $piece = $from.children(".piece");
+                    if (!$piece.length) return;
+                    const color = $piece.hasClass("piece-white") ? "white" : "black";
+                    movePieceSmoothly($from, $(`.square[data-notation="${to}"]`));
+                    if (promotion && promotionTypes[promotion]) promotePiece($piece, color, promotionTypes[promotion]);
+                }
+                function predict() {
+                    setTimeout(function(){
+                        disabled = true;
+                        $.ajax({
+                            url: "/predict",
+                            type: "POST",
+                            contentType: "application/json",
+                            data: JSON.stringify({history: history, temperature: config.temperature}),
+                            success: function(response) {
+                                if (response.next_token === "GAME OVER") {
+                                    win(response.result);
+                                    return;
+                                }
+                                applyUciMove(response.next_token);
+                                history.push(response.next_token);
+                                disabled = false;
+                                window.dispatchEvent(new Event("move-received"));
+                            },
+                            error: function() {
+                                disabled = false;
+                            }
+                        });
+                    }, String($("#botSpeed").val()) * 1000);
+                }
                 const winning = new bootstrap.Dialog("#winner");
                 const history = [];
-                const config = {player: "white", temperature: 0};
+                const defaultConfig = {player: "white", temperature: 0, theme: "chess7", squareLight: "#FFFFFF", squareDark: "#000000", dotCol: "#00C853", dotOpacity: 0.65, speed: 0};
+                let config = {...defaultConfig};
+                let gptv = false;
+                try {
+                    const savedConfig = JSON.parse(localStorage.getItem("config") || "null");
+                    if (savedConfig && typeof savedConfig === "object" && !Array.isArray(savedConfig)) {
+                        if (["white", "black"].includes(savedConfig.player)) config.player = savedConfig.player;
+                        const savedTemperature = Number(savedConfig.temperature);
+                        if (Number.isFinite(savedTemperature) && savedTemperature >= 0 && savedTemperature <= 2) config.temperature = savedTemperature;
+                        if (typeof savedConfig.theme === "string") config.theme = savedConfig.theme;
+                        if (typeof savedConfig.squareLight === "string") config.squareLight = savedConfig.squareLight;
+                        if (typeof savedConfig.squareDark === "string") config.squareDark = savedConfig.squareDark;
+                        if (typeof savedConfig.dotCol === "string") config.dotCol = savedConfig.dotCol;
+                        if (Number.isFinite(Number(savedConfig.dotOpacity)) && Number(savedConfig.dotOpacity) >= 0 && Number(savedConfig.dotOpacity) <= 1) config.dotOpacity = Number(savedConfig.dotOpacity);
+                        if (Number.isFinite(Number(savedConfig.speed)) && Number(savedConfig.speed) >= 0 && Number(savedConfig.speed) <= 1) config.speed = Number(savedConfig.speed);
+                    }
+                } catch (error) {
+                    console.warn("Could not restore saved settings; using defaults.", error);
+                }
                 let disabled = false;
+                function saveConfig() {
+                    try {
+                        localStorage.setItem("config", JSON.stringify(config));
+                    } catch (error) {
+                        console.warn("Could not save settings to local storage.", error);
+                    }
+                }
                 $(function () {
                     const letters = ["", "a", "b", "c", "d", "e", "f", "g", "h"];
                     const $board = $('#chessboard');
@@ -316,60 +509,140 @@
                             }
                         }
                     }
+                    const temperatureRange = document.querySelector("#predictor");
+                    temperatureRange.value = String(config.temperature);
+                    bootstrap.Range.getOrCreateInstance(temperatureRange.closest(".form-range")).update();
+                    $("#colorSelect").val(config.player);
+                    $("#lsc").val(config.squareLight);
+                    $("#dsc").val(config.squareDark);
+                    $("#ldc").val(config.dotCol);
+                    const opacityRange = document.querySelector("#ldo");
+                    opacityRange.value = String(config.dotOpacity);
+                    bootstrap.Range.getOrCreateInstance(opacityRange.closest(".form-range")).update();
+                    const speedRange = document.querySelector("#botSpeed");
+                    speedRange.value = String(config.speed);
+                    bootstrap.Range.getOrCreateInstance(speedRange.closest(".form-range")).update();
+                    if ($("#pieceTheme option").filter(function() { return this.value === config.theme; }).length) {
+                        $("#pieceTheme").val(config.theme);
+                    } else {
+                        config.theme = $("#pieceTheme").val();
+                    }
+                    updateColorPicker();
                     reset();
                 });
-function setupPieceTooltip(triggerEl, color, onSelect) {
-    if (!triggerEl) return null;
+                function setupPieceTooltip(triggerEl, color, onSelect) {
+                    if (!triggerEl) return null;
+                    if (triggerEl.jquery) triggerEl = triggerEl[0];
+                    triggerEl.removeAttribute('title');
+                    triggerEl.removeAttribute('data-bs-original-title');
+                    const pieces = ['queen', 'rook', 'bishop', 'knight'];
+                    const imagesHTML = pieces.map(piece =>
+                        `<img src="${pieceUrl(color, piece)}" data-piece="${piece}" class="piece piece-${color} ${piece}">`
+                    ).join('');
+                    const existing = bootstrap.Tooltip.getInstance(triggerEl);
+                    if (existing) existing.dispose();
+                    const tooltip = new bootstrap.Tooltip(triggerEl, {
+                        container: 'body',
+                        trigger: 'manual',
+                        placement: 'top',
+                        html: true,
+                        sanitize: false,
+                        customClass: 'piece-tooltip',
+                        title: `<div class="d-flex gap-2 p-1">${imagesHTML}</div>`
+                    });
+                    const handlePieceClick = e => {
+                        const img = e.target.closest('.piece-tooltip img[data-piece]');
+                        if (!img) return;
 
-    triggerEl.removeAttribute('title');
-    triggerEl.removeAttribute('data-bs-original-title');
-
-    const pieces = ['queen', 'rook', 'bishop', 'knight', 'king'];
-    const imagesHTML = pieces
-        .map(
-            (piece) =>
-                `<img src="https://githubusercontent.com{color[0]}${piece === 'knight' ? 'N' : piece === 'king' ? 'K' : piece[0].toUpperCase()}.svg" data-piece="${piece}" class="piece piece-${color} ${piece}">`
-        )
-        .join('');
-
-    const existing = window.bootstrap.Tooltip.getInstance(triggerEl);
-    if (existing) existing.dispose();
-
-    const tooltip = new window.bootstrap.Tooltip(triggerEl, {
-        container: 'body', // MUST be 'body' so #chessboard's transform: scaleY(-1) doesn't flip or trap it
-        trigger: 'manual',
-        placement: 'top',
-        html: true,
-        sanitize: false,
-        customClass: 'piece-tooltip',
-        title: `<div class="d-flex gap-2 p-1">${imagesHTML}</div>`
-    });
-
-    tooltip.show();
-
-    const handlePieceClick = (e) => {
-        const img = e.target.closest('.piece-tooltip img[data-piece]');
-        if (!img) return;
-        document.removeEventListener('click', handlePieceClick);
-        tooltip.dispose();
-        onSelect(img.dataset.piece, color);
-    };
-
-    setTimeout(() => {
-        document.addEventListener('click', handlePieceClick);
-    }, 0);
-
-    return tooltip;
-}
-
-                function reset() {
+                        cleanup();
+                        onSelect(img.dataset.piece, color);
+                    };
+                    const cleanup = () => {
+                        document.removeEventListener('click', handlePieceClick);
+                        window.removeEventListener('reset-pieces', cleanup);
+                        tooltip.dispose();
+                    };
+                    window.addEventListener('reset-pieces', cleanup);
+                    document.addEventListener('click', handlePieceClick);
+                    tooltip.show();
+                    return tooltip;
+                }
+                function updatePieceThemePicker() {
+                    const types = ["king", "queen", "rook", "bishop", "knight", "pawn"];
+                    const selectedTheme = $("#pieceTheme").val();
+                    const $menu = $("#pieceThemeMenu").empty();
+                    $("#pieceTheme option").each(function() {
+                        const theme = this.value;
+                        const images = types.map(type => `<img src="${pieceUrl(config.player, type, theme)}" alt="${type}">`).join("");
+                        const $option = $(`<button type="button" class="piece-theme-option" data-theme="${theme}"><span>${theme}</span><span class="d-flex align-items-center gap-1">${images}</span></button>`);
+                        if (theme === selectedTheme) $option.addClass("selected");
+                        $menu.append($option);
+                    });
+                    $("#pieceThemeLabel").text(selectedTheme);
+                }
+                function updateColorPicker() {
+                    const selectedPlayer = $("#colorSelect").val();
+                    const $menu = $("#colorSelectMenu").empty();
+                    $("#colorSelect option").each(function() {
+                        const $option = $(`<button type="button" class="piece-theme-option" data-player="${this.value}">${this.textContent}</button>`);
+                        if (this.value === selectedPlayer) $option.addClass("selected");
+                        $menu.append($option);
+                    });
+                    $("#colorSelectLabel").text($("#colorSelect option:selected").text());
+                }
+                $("#colorSelectButton").on("click", function() {
+                    const open = $("#colorSelectMenu").hasClass("d-none");
+                    $("#colorSelectMenu").toggleClass("d-none", !open);
+                    $(this).attr("aria-expanded", String(open));
+                });
+                $("#colorSelectMenu").on("click", ".piece-theme-option", function() {
+                    $("#colorSelect").val($(this).attr("data-player"));
+                    updateColorPicker();
+                    $("#colorSelectMenu").addClass("d-none");
+                    $("#colorSelectButton").attr("aria-expanded", "false");
+                });
+                $("#pieceThemeButton").on("click", function() {
+                    const open = $("#pieceThemeMenu").hasClass("d-none");
+                    $("#pieceThemeMenu").toggleClass("d-none", !open);
+                    $(this).attr("aria-expanded", String(open));
+                });
+                $("#pieceThemeMenu").on("click", ".piece-theme-option", function() {
+                    $("#pieceTheme").val($(this).attr("data-theme"));
+                    updatePieceThemePicker();
+                    $("#pieceThemeMenu").addClass("d-none");
+                    $("#pieceThemeButton").attr("aria-expanded", "false");
+                });
+                $(document).on("click", function(event) {
+                    if (!$(event.target).closest(".piece-theme-picker").length) {
+                        $("#pieceThemeMenu, #colorSelectMenu").addClass("d-none");
+                        $("#pieceThemeButton, #colorSelectButton").attr("aria-expanded", "false");
+                    }
+                });
+                function reset(person=1) {
+                    disabled = false;
+                    window.dispatchEvent(new Event("reset-pieces"));
                     winning.hide();
                     history.length = 0;
                     $(".square").each(function(){
                         $(this).html("");
                     });
-                    config.temerature = parseFloat($("#predictor").val());
+                    $("#leg").parent().removeClass("theme-danger theme-success");
+                    $("#leg").parent().addClass("theme-primary");
+                    $("#leg").text("CLICK A PIECE TO SEE LEGAL MOVES");
+                    config.temperature = parseFloat($("#predictor").val());
                     config.player = $("#colorSelect").val();
+                    config.theme = $("#pieceTheme").val();
+                    config.squareDark = $("#dsc").val();
+                    config.squareLight = $("#lsc").val();
+                    config.dotCol = $("#ldc").val();
+                    config.dotOpacity = $("#ldo").val();
+                    config.speed = $("#botSpeed").val();
+                    $(".circle").css({"background": config.dotCol, "opacity": config.dotOpacity});
+                    $(".square-light").css({"background-color": config.squareLight});
+                    $(".square-dark").css({"background-color": config.squareDark});
+                    $("#chessboard").toggleClass("mono-piece-theme", config.theme === "mono");
+                    updatePieceThemePicker();
+                    saveConfig();
                     $("#chessboard").removeClass(`player-${config.player == "white" ? "black":"white"}`);
                     $("#chessboard").addClass(`player-${config.player == "black" ? "black":"white"}`);
                     const positions = {
@@ -398,33 +671,23 @@ function setupPieceTooltip(triggerEl, color, onSelect) {
                             console.error('Could not place:', this.className, position);
                             return;
                         }
-                        $piece.attr("src", `https://raw.githubusercontent.com/lichess-org/lila/63b61af64fcb1e58e0f35c0c742b242ed22d58f3/public/piece/chess7/${color[0]}${type === 'knight' ? 'N' : type === 'king' ? 'K' : type[0].toUpperCase()}.svg`)
+                        $piece.attr("src", pieceUrl(color, type))
                         $square.append($piece.clone());
                         counts[key] = (counts[key] || 0) + 1;
                     });
-                    if (config.player == "black"){
+                    if (config.player == "black") {
                         disabled = true;
                         $(".move-circle-parent").remove();
-                        $.ajax({
-                            url: "/predict",
-                            type: "POST",
-                            contentType: "application/json",
-                            data: JSON.stringify({history: history, temperature: config.temerature}),
-                            success: function(response) {
-                                if (response.next_token == "GAME OVER"){
-                                    win(response.result);
-                                    return;
-                                }
-                                const [from, to] = [response.next_token.slice(0, 2), response.next_token.slice(2)];
-                                const piece = $(`.square[data-notation="${from}"] > .piece`);
-                                $(`.square[data-notation="${to}"]`).empty().append(piece);
-                                history.push(response.next_token);
-                                disabled = false;
-                            },
-                            error: function() {
-                                disabled = false;
-                            }
-                        });
+                        predict();
+                    } else if (config.player == "white" && person == 2){
+                        disabled = true;
+                        $(".move-circle-parent").remove();
+                        predict();
+                    }
+                    if (person == 2){
+                        disabled = true;
+                        gptv = true;
+                        window.addEventListener("move-received", predict)
                     }
                 }
                 window.reset = reset;
@@ -433,71 +696,94 @@ function setupPieceTooltip(triggerEl, color, onSelect) {
                     if (!square.length) return;
                     if (square.find(".move-circle-parent").length > 0) return;
                     $(".move-circle-parent").remove();
+                    $("#leg").parent().removeClass("theme-danger theme-success");
+                    $("#leg").parent().addClass("theme-primary");
+                    $("#leg").text("CLICK A PIECE TO SEE LEGAL MOVES");
                 });
                 function win(result){
+                    window.removeEventListener("move-received", predict);
                     let winner = "nobody";
                     let loser = "everybody";
-                    if (result == "1-0"){
-                        winner = config.player == "white" ? "you":"AntiChessGPT"
-                        loser = config.player == "black" ? "you":"AntiChessGPT"
-                    } else if (result == "0-1"){
-                        winner = config.player == "black" ? "you":"AntiChessGPT"
-                        loser = config.player == "white" ? "you":"AntiChessGPT"
+                    if (gptv && result != "1-1"){
+                        winner = parseInt(result[0]) ? "white":"black";
+                        loser = parseInt(result[0]) ? "black":"white";
+                    } else {
+                        if (result == "1-0"){
+                            winner = config.player == "white" ? "you":"AntiChessGPT"
+                            loser = config.player == "black" ? "you":"AntiChessGPT"
+                        } else if (result == "0-1"){
+                            winner = config.player == "black" ? "you":"AntiChessGPT"
+                            loser = config.player == "white" ? "you":"AntiChessGPT"
+                        }
                     }
                     $("#won").text(winner.toUpperCase() + " WON");
                     $("#wonn").text(loser + " got cooked...");
                     winning.show();
                 }
                 $("#chessboard").on("click", ".square", function() {
+                    if (disabled) return;
                     const square = $(this);
                     const marker = square.children(".move-circle-parent");
-                    if (!marker.length || disabled) return;
+                    if (!marker.length) return;
+                    $("#leg").parent().removeClass("theme-danger theme-success");
+                    $("#leg").parent().addClass("theme-primary");
+                    $("#leg").text("CLICK A PIECE TO SEE LEGAL MOVES");
                     const from = marker.attr("data-notation");
                     const to = square.attr("data-notation");
                     const $fromSquare = $(`.square[data-notation="${from}"]`);
-                    if (!$fromSquare.children(".piece").length) return;
+                    const $piece = $fromSquare.children(".piece");
+                    if (!$piece.length) return;
+                    const color = $piece.hasClass("piece-black") ? "black" : "white";
+                    const isPromotion = $piece.hasClass("pawn") && (to[1] === "8" || to[1] === "1");
                     movePieceSmoothly($fromSquare, square);
-                    if (to[1] == "8" || to[1] == "1"){
-                        
-                    }
-                    history.push(from + to);
-                    disabled = true;
                     $(".move-circle-parent").remove();
-                    $.ajax({
-                        url: "/predict",
-                        type: "POST",
-                        contentType: "application/json",
-                        data: JSON.stringify({history: history, temperature: config.temerature}),
-                        success: function(response) {
-                            if (response.next_token == "GAME OVER"){
-                                win(response.result);
+                    disabled = true;
+                    if (isPromotion) {
+                        setupPieceTooltip($piece[0], color, function(type, selectedColor) {
+                            const suffix = {queen: "q", rook: "r", bishop: "b", knight: "n"}[type];
+                            if (!suffix) {
+                                disabled = false;
                                 return;
                             }
-                            const [from, to] = [response.next_token.slice(0, 2), response.next_token.slice(2)];
-                            movePieceSmoothly(
-                                $(`.square[data-notation="${from}"]`),
-                                $(`.square[data-notation="${to}"]`)
-                            );
-                            history.push(response.next_token);
-                            disabled = false;
-                        },
-                        error: function() {
-                            disabled = false;
-                        }
-                    });
+                            promotePiece($piece, selectedColor, type);
+                            history.push(from + to + suffix);
+                            predict();
+                        });
+                    } else {
+                        history.push(from + to);
+                        predict();
+                    }
                 });
                 $("#chessboard").on("click", ".piece", function () {
                     if (disabled) return;
-                    setupPieceTooltip("black", function(){}, this);
-                    notation = $(this).parent().attr("data-notation");
-                    $.ajax({url: "/legal", type: "POST", contentType: "application/json", data: JSON.stringify({history: history}), success: function(response) {
-                        for (coo of response.legal_moves){
-                            respnot = [coo.slice(0,2), coo.slice(2)];
-                            if (respnot[0] == notation){
-                                $(`.square[data-notation="${respnot[1]}"]`).append(`<div class="parent move-circle-parent" data-notation="${respnot[0]}"><div class="circle"></div></div>`);
+                    const notation = $(this).parent().attr("data-notation");
+                    $.ajax({
+                        url: "/legal",
+                        type: "POST",
+                        contentType: "application/json",
+                        data: JSON.stringify({history: history}),
+                        success: function(response) {
+                            $(".move-circle-parent").remove();
+                            const destinations = new Set();
+                            for (const move of response.legal_moves) {
+                                const from = move.slice(0, 2);
+                                const to = move.slice(2, 4);
+                                if (from !== notation || destinations.has(to)) continue;
+                                destinations.add(to);
+                                $(`.square[data-notation="${to}"]`).append(`<div class="parent move-circle-parent" data-notation="${from}"><div class="circle"></div></div>`);
+                                $(".circle").css({"background": config.dotCol, "opacity": config.dotOpacity});
+                            }
+                            if (destinations.size > 0){
+                                $("#leg").parent().removeClass("theme-danger theme-primary");
+                                $("#leg").parent().addClass("theme-success");
+                                $("#leg").text(String(destinations.size) + " LEGAL MOVE" + (destinations.size == 1 ? "":"S"));
+                            } else {
+                                $("#leg").parent().removeClass("theme-primary theme-success");
+                                $("#leg").parent().addClass("theme-danger");
+                                $("#leg").text("NO LEGAL MOVES FOR THIS PIECE");
                             }
                         }
-                    } });
+                    });
                 });
             });
         </script>
