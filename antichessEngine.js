@@ -146,13 +146,18 @@ function sampleToken(legalTokenIds, logits, temperature = 0) {
 export function getLegalMoves(history = []) {
   const board = buildBoard(history);
   const legalMoves = getLegalUciList(board);
-  const isGameOver = board.isEnd();
+  const isGameOver = board.isEnd() || legalMoves.length === 0;
 
   let result = null;
   if (isGameOver) {
     const outcome = board.outcome();
-    if (!outcome?.winner) result = '1/2-1/2';
-    else result = outcome.winner === 'white' ? '1-0' : '0-1';
+    if (outcome?.winner) {
+      result = outcome.winner === 'white' ? '1-0' : '0-1';
+    } else if (legalMoves.length === 0) {
+      result = board.turn === 'white' ? '1-0' : '0-1';
+    } else {
+      result = '1/2-1/2';
+    }
   }
 
   return {
