@@ -203,9 +203,10 @@
             <div class="dialog-body">
                 <p id="wonn"></p>
             </div>
-            <div class="dialog-footer">
-                <button type="button" class="btn-solid theme-secondary" data-bs-dismiss="dialog" onclick="window.reset()">NEW GAME</button>
-            </div>
+<div class="dialog-footer d-flex flex-column gap-2 w-100">
+    <button onclick="window.reset(1)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (YOU VS ANTICHESSGPT)</button>
+    <button onclick="window.reset(2)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (ANTICHESSGPT VS ANTICHESSGPT)</button>
+</div>
         </dialog>
         <div class="container-fluid p-0 vh-100 overflow-hidden">
             <div class="row g-0 h-100 flex-column md:flex-row flex-nowrap">
@@ -380,44 +381,43 @@
                     movePieceSmoothly($from, $(`.square[data-notation="${to}"]`));
                     if (promotion && promotionTypes[promotion]) promotePiece($piece, color, promotionTypes[promotion]);
                 }
-function predict() {
-    setTimeout(async function() {
-        disabled = true;
-        try {
-            console.log("PREDICT: Initializing engine");
-            await initEngine("./public/model.onnx", "./public/tokenizer.json");
-
-            console.log("PREDICT: Engine initialized");
-            console.log("PREDICT: History:", history);
-
-            const response = await enginePredict(history, config.temperature);
-
-            console.log("PREDICT: Response:", response);
-
-            if (response.next_token === "GAME OVER") {
-                win(response.result);
-                return;
-            }
-
-            applyUciMove(response.next_token);
-            history.push(response.next_token);
-            disabled = false;
-            window.dispatchEvent(new Event("move-received"));
-        } catch (err) {
-            console.error("PREDICTION FAILED");
-            console.error("Error:", err);
-            console.error("Type:", typeof err);
-            console.error("Message:", err?.message);
-            console.error("Stack:", err?.stack);
-            disabled = false;
-        }
-    }, Number($("#botSpeed").val()) * 1000);
-}
+                function predict(enabledisable=true) {
+                    const currentGame = gameId;
+                    setTimeout(async function() {
+                        if (currentGame !== gameId) return;
+                        disabled = true;
+                        try {
+                            await initEngine("./public/model.onnx", "./public/tokenizer.json");
+                            if (currentGame !== gameId) return;
+                            const response = await enginePredict(history, config.temperature);
+                            if (currentGame !== gameId) return;
+                            if (response.next_token === "GAME OVER") {
+                                win(response.result);
+                                return;
+                            }
+                            applyUciMove(response.next_token);
+                            history.push(response.next_token);
+                            if (enabledisable){
+                                disabled = false;
+                            }
+                            window.dispatchEvent(new Event("move-received"));
+                        } catch (err) {
+                            console.error("PREDICTION FAILED");
+                            console.error("Error:", err);
+                            console.error("Type:", typeof err);
+                            console.error("Message:", err?.message);
+                            console.error("Stack:", err?.stack);
+                            if (enabledisable){
+                                disabled = false;
+                            }                        }
+                    }, Number($("#botSpeed").val()) * 1000);
+                }
                 const winning = new bootstrap.Dialog("#winner");
                 const history = [];
                 const defaultConfig = {player: "white", temperature: 0, theme: "chess7", squareLight: "#FFFFFF", squareDark: "#000000", dotCol: "#00C853", dotOpacity: 0.65, speed: 0};
                 let config = {...defaultConfig};
                 let gptv = false;
+                let gameId = 0;
                 try {
                     const savedConfig = JSON.parse(localStorage.getItem("config") || "null");
                     if (savedConfig && typeof savedConfig === "object" && !Array.isArray(savedConfig)) {
@@ -576,7 +576,13 @@ function predict() {
                         $("#pieceThemeButton, #colorSelectButton").attr("aria-expanded", "false");
                     }
                 });
+                function continueGptGame() {
+                    predict(false);
+                }
                 function reset(person=1) {
+                    gameId++;
+                    window.removeEventListener("move-received", continueGptGame);
+                    gptv = person === 2;
                     disabled = false;
                     window.dispatchEvent(new Event("reset-pieces"));
                     winning.hide();
@@ -640,12 +646,12 @@ function predict() {
                     } else if (config.player == "white" && person == 2){
                         disabled = true;
                         $(".move-circle-parent").remove();
-                        predict();
+                        predict(false);
                     }
                     if (person == 2){
                         disabled = true;
                         gptv = true;
-                        window.addEventListener("move-received", predict)
+                        window.addEventListener("move-received", continueGptGame);
                     }
                 }
                 window.reset = reset;
@@ -660,7 +666,7 @@ function predict() {
                     $("#leg").text("CLICK A PIECE TO SEE LEGAL MOVES");
                 });
                 function win(result){
-                    window.removeEventListener("move-received", predict);
+                    window.removeEventListener("move-received", continueGptGame);
                     let winner = "nobody";
                     let loser = "everybody";
                     if (gptv && result != "1-1"){
@@ -723,15 +729,15 @@ function predict() {
                         for (const move of response.legal_moves) {
                             const from = move.slice(0, 2);
                             const to = move.slice(2, 4);
-                            console.log("ITERATING", from + to);
+                            
                             if (from !== notation || destinations.has(to)) continue;
-                            console.log("DRAWING", from + to);
+                            
                             destinations.add(to);
                             $(`.square[data-notation="${to}"]`).append(`<div class="parent move-circle-parent" data-notation="${from}"><div class="circle"></div></div>`);
-                            console.log($(`.square[data-notation="${to}"]`));
+                            
                             $(".circle").css({"background": config.dotCol, "opacity": config.dotOpacity});
                         }
-                        console.log(destinations);
+                        
                         if (destinations.size > 0) {
                             $("#leg").parent().removeClass("theme-danger theme-primary");
                             $("#leg").parent().addClass("theme-success");
