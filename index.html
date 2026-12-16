@@ -385,26 +385,39 @@
                     movePieceSmoothly($from, $(`.square[data-notation="${to}"]`));
                     if (promotion && promotionTypes[promotion]) promotePiece($piece, color, promotionTypes[promotion]);
                 }
-                function predict() {
-                    setTimeout(async function() {
-                        disabled = true;
-                        try {
-                            await initEngine("./model.onnx", "./tokenizer.json");
-                            const response = await enginePredict(history, config.temperature);
-                            if (response.next_token === "GAME OVER") {
-                                win(response.result);
-                                return;
-                            }
-                            applyUciMove(response.next_token);
-                            history.push(response.next_token);
-                            disabled = false;
-                            window.dispatchEvent(new Event("move-received"));
-                        } catch (err) {
-                            console.error(err);
-                            disabled = false;
-                        }
-                    }, Number($("#botSpeed").val()) * 1000);
-                }
+function predict() {
+    setTimeout(async function() {
+        disabled = true;
+        try {
+            console.log("PREDICT: Initializing engine");
+            await initEngine("./public/model.onnx", "./public/tokenizer.json");
+
+            console.log("PREDICT: Engine initialized");
+            console.log("PREDICT: History:", history);
+
+            const response = await enginePredict(history, config.temperature);
+
+            console.log("PREDICT: Response:", response);
+
+            if (response.next_token === "GAME OVER") {
+                win(response.result);
+                return;
+            }
+
+            applyUciMove(response.next_token);
+            history.push(response.next_token);
+            disabled = false;
+            window.dispatchEvent(new Event("move-received"));
+        } catch (err) {
+            console.error("PREDICTION FAILED");
+            console.error("Error:", err);
+            console.error("Type:", typeof err);
+            console.error("Message:", err?.message);
+            console.error("Stack:", err?.stack);
+            disabled = false;
+        }
+    }, Number($("#botSpeed").val()) * 1000);
+}
                 const winning = new bootstrap.Dialog("#winner");
                 const history = [];
                 const defaultConfig = {player: "white", temperature: 0, theme: "chess7", squareLight: "#FFFFFF", squareDark: "#000000", dotCol: "#00C853", dotOpacity: 0.65, speed: 0};
@@ -642,6 +655,7 @@
                 }
                 window.reset = reset;
                 $("#chessboard").click(function(event) {
+                    if ($(event.target).closest(".piece").length) return;
                     const square = $(event.target).closest(".square");
                     if (!square.length) return;
                     if (square.find(".move-circle-parent").length > 0) return;

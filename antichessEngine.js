@@ -13,28 +13,32 @@ let padId = 0;
  * Loads tokenizer.json and model.onnx once.
  * Safe to call multiple times—concurrent calls share the same loading promise.
  */
-export async function initEngine(modelPath = './model.onnx', tokenizerPath = './tokenizer.json') {
+export async function initEngine(modelPath = './public/model.onnx', tokenizerPath = './public/tokenizer.json') {
   if (session) return;
   if (initPromise) return initPromise;
 
+  let stage = 'starting';
+
   initPromise = (async () => {
+    stage = 'checking ONNX Runtime';
     if (!window.ort) {
-      throw new Error('ONNX Runtime Web (window.ort) not found. Make sure ort.min.js is loaded in <head>.');
+      throw new Error('ONNX Runtime Web not found');
     }
 
-    // Tell ONNX Runtime where to fetch its WebAssembly (.wasm) binaries
+    stage = 'setting WASM paths';
     window.ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
 
-    // 1. Load & parse HuggingFace tokenizer JSON
+    stage = 'fetching tokenizer';
     const tokRes = await fetch(tokenizerPath);
-    if (!tokRes.ok) throw new Error(`Failed to fetch tokenizer from ${tokenizerPath}: ${tokRes.status}`);
+    if (!tokRes.ok) throw new Error(`Tokenizer fetch failed: ${tokRes.status}`);
+
+    stage = 'parsing tokenizer';
     const tokJson = await tokRes.json();
 
+    stage = 'loading vocabulary';
     vocab = tokJson.model?.vocab || {};
     if (Array.isArray(tokJson.added_tokens)) {
-      for (const t of tokJson.added_tokens) {
-        vocab[t.content] = t.id;
-      }
+      for (const t of tokJson.added_tokens) vocab[t.content] = t.id;
     }
 
     for (const [token, id] of Object.entries(vocab)) {
@@ -44,16 +48,23 @@ export async function initEngine(modelPath = './model.onnx', tokenizerPath = './
     bosId = vocab['[BOS]'];
     padId = vocab['[PAD]'] ?? 0;
 
-    // 2. Create ONNX inference session
+    stage = 'creating ONNX session';
     session = await window.ort.InferenceSession.create(modelPath, {
       executionProviders: ['wasm']
     });
+
+    console.log('ENGINE INITIALIZED');
   })();
 
   try {
     await initPromise;
   } catch (err) {
-    initPromise = null; // Allow retry if loading failed
+    console.error('FAILED AT:', stage);
+    console.error('ERROR VALUE:', err);
+    console.error('ERROR STRING:', String(err));
+    console.error('ERROR TYPE:', typeof err);
+    console.error('ERROR JSON:', JSON.stringify(err));
+    initPromise = null;
     throw err;
   }
 }

@@ -4,7 +4,7 @@ import numpy as np
 import keras, chess, chess.variant
 from flask import Flask, request, jsonify, render_template
 from tokenizers import Tokenizer
-import stuff.colors as colors
+import not_needed.colors as colors
 app = Flask(__name__)
 MAX_LEN = 256
 tokenizer = Tokenizer.from_file("stuff/tokenizer")
