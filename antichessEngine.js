@@ -1,4 +1,4 @@
-import { Antichess } from 'https://esm.sh/chessops@0.12.2/variant';
+import { Chess,Antichess } from 'https://esm.sh/chessops@0.12.2/variant';
 import { parseUci, makeUci } from 'https://esm.sh/chessops@0.12.2/util';
 const MAX_LEN = 256;
 let session = null;
@@ -51,8 +51,8 @@ export async function initEngine(modelPath = './public/model.onnx', tokenizerPat
   }
 }
 
-export function buildBoard(uciMoves = []) {
-  const board = Antichess.default();
+export function buildBoard(uciMoves = [], variant="CHESS") {
+  const board = (variant == "ANTICHESS" ? Antichess : Chess).default();
   const moves = typeof uciMoves === 'string'
     ? uciMoves.trim().split(/\s+/).filter(Boolean)
     : uciMoves;
@@ -114,8 +114,8 @@ function sampleToken(legalTokenIds, logits, temperature = 0) {
   }
   return legalTokenIds[legalTokenIds.length - 1];
 }
-export function getLegalMoves(history = []) {
-  const board = buildBoard(history);
+export function getLegalMoves(history = [], variant="CHESS") {
+  const board = buildBoard(history, variant);
   const legalMoves = getLegalUciList(board);
   const isGameOver = board.isEnd() || legalMoves.length === 0;
   let result = null;
@@ -135,9 +135,9 @@ export function getLegalMoves(history = []) {
     result
   };
 }
-export async function predict(history = [], temperature = 0) {
+export async function predict(history = [], temperature = 0, variant="CHESS") {
   if (!session) await initEngine();
-  const board = buildBoard(history);
+  const board = buildBoard(history, variant);
   const legalUci = getLegalUciList(board);
   if (legalUci.length === 0) {
     const { result } = getLegalMoves(history);
