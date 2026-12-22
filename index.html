@@ -487,7 +487,14 @@
 
             function createPeer() {
                 const id = String(Math.floor(1000 + Math.random() * 9000));
-                const newPeer = new Peer(id);
+                const newPeer = new Peer(yourCustom4CharId, {
+                    config: {
+                        iceServers: [
+                            { urls: "stun:https://google.com" },
+                            { urls: "stun:https://google.com" }
+                        ]
+                    }
+                });
                 newPeer.on("open", () => {
                     peer = newPeer;
                     console.log("Your unique ID:", peer.id);
@@ -861,6 +868,7 @@
                     per.hide();
                     disabled = config.player == "black";
                 });
+                conn.on("error", errr => {alert(errr)});
                 conn.on("data", data => {
                     if (data.move) {
                         history.push(data.move);
@@ -880,6 +888,7 @@
                     $("#join").removeClass("is-invalid").addClass("is-valid");
                     per.hide();
                 });
+                conn.on("error", errr => {alert(errr)});
                 peer.on("error", err => {
                     console.error("Connection failed:", err);
                     if (err.type === "peer-unavailable") {
