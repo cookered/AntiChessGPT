@@ -859,9 +859,29 @@
                 }
             }
             window.reset = reset;
+function attachDebugLogs(connection, role) {
+    console.log(`[${role}] DataConnection created with:`, connection.peer);
+
+    connection.on("error", err => {
+        console.error(`[${role}] Connection error:`, err);
+    });
+
+    // Wait a tick for peerConnection to initialize, then log ICE states
+    setTimeout(() => {
+        if (connection.peerConnection) {
+            connection.peerConnection.oniceconnectionstatechange = () => {
+                console.log(`[${role}] ICE State:`, connection.peerConnection.iceConnectionState);
+            };
+            connection.peerConnection.onicegatheringstatechange = () => {
+                console.log(`[${role}] Gathering State:`, connection.peerConnection.iceGatheringState);
+            };
+        }
+    }, 100);
+}
             let conn;
             function handlePeerConnection(connection) { //HOST
                 conn = connection;
+                attachDebugLogs(conn, "HOST");
                 conn.on("open", () => {
                     console.log("Friend connected!");
                     conn.send({color: config.player, variant: config.variant});
@@ -883,6 +903,7 @@
                     return;
                 }
                 conn = peer.connect(event.value);
+                attachDebugLogs(conn, "GUEST");
                 conn.on("open", () => {
                     console.log("Connected to friend!");
                     $("#join").removeClass("is-invalid").addClass("is-valid");
