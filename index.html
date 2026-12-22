@@ -233,7 +233,7 @@
             </div>
             <div class="dialog-footer d-flex flex-column gap-2 w-100">
                 <button onclick="window.reset(1)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (YOU VS ANTICHESSGPT)</button>
-                <button onclick="window.reset(2)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (ANTICHESSGPT VS ANTICHESSGPT)</button>
+                <button onclick="window.reset(2)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (ANTICHESSGPT VS CHESSGPT)</button>
             </div>
         </dialog>
         <dialog class="dialog dialog-slide-down" id="peer" aria-labelledby="slideDownDialogLabel">
@@ -259,7 +259,7 @@
                     <div id="chessboard" class="grid-10x10 h-100 w-100 border border-2 border-emphasized player-white"></div>
                 </div>
                 <div class="col-12 md:col flex-grow-1 md:h-100 bg-1 p-3 border border-2 border-emphasized d-flex flex-column justify-content-between overflow-y-auto overflow-x-auto">
-                    <h1 class="mb-0">PLAY ANTICHESS AGAINST ANTICHESSGPT</h1>
+                    <h1 class="mb-0">PLAY CHESS VARIANTS AGAINST CHESSGPT</h1>
                     <div class="space-y-2">
                         <div class="d-flex align-items-center gap-3">
                             <i class="bi bi-robot fs-5 text-body-secondary" aria-hidden="true"></i>
@@ -268,7 +268,7 @@
                             </div>
                             <i class="bi bi-person-fill fs-5 text-body-secondary" aria-hidden="true"></i>
                         </div>
-                        <label for="botSpeed" class="form-label">AntiChessGPT SPEED (HOW LONG IT WAITS BEFORE MOVING (IN SECONDS)):</label>
+                        <label for="botSpeed" class="form-label">ChessGPT SPEED (HOW LONG IT WAITS BEFORE MOVING (IN SECONDS)):</label>
                         <div class="form-range" data-bs-bubble>
                             <input type="range" class="form-range-input" id="botSpeed" min="0" max="1" value="0" step="0.001">
                         </div>
@@ -355,8 +355,8 @@
                     </div>
                     <div class="space-y-4">
                         <div class="d-grid gap-2">
-                            <button onclick="window.reset(1)" class="btn">NEW GAME (YOU VS ANTICHESSGPT)</button>
-                            <button onclick="window.reset(2)" class="btn">NEW GAME (ANTICHESSGPT VS ANTICHESSGPT)</button>
+                            <button onclick="window.reset(1)" class="btn">NEW GAME (YOU VS CHESSGPT)</button>
+                            <button onclick="window.reset(2)" class="btn">NEW GAME (CHESSGPT VS CHESSGPT)</button>
                             <button onclick="window.reset(3)" class="btn">NEW GAME (YOU VS FRIEND)</button>
                         </div>
                         <div class="alert text-center theme-primary">
@@ -869,11 +869,28 @@
                     }
                 });
             }
-            function handleJoinComplete(event) { //GUEST
+            function handleJoinComplete(event) { // GUEST
+                if (event.value == peer.id){
+                    $("#join").removeClass("is-valid").addClass("is-invalid");
+                    return;
+                }
                 conn = peer.connect(event.value);
                 conn.on("open", () => {
                     console.log("Connected to friend!");
+                    $("#join").removeClass("is-invalid").addClass("is-valid");
                     per.hide();
+                });
+                peer.on("error", err => {
+                    console.error("Connection failed:", err);
+                    if (err.type === "peer-unavailable") {
+                        $("#join").removeClass("is-valid").addClass("is-invalid");
+                    } else {
+                        alert("Could not connect. Error: " + err.type);
+                    }
+                });
+                conn.on("close", () => {
+                    console.log("Connection closed.");
+                    alert("Connection closed or lost.");
                 });
                 conn.on("data", data => {
                     if (data.color && data.variant) {
@@ -896,6 +913,7 @@
                     return;
                 }
                 perr = true;
+                $("#join").removeClass("is-valid").removeClass("is-invalid");
                 per.show();
                 joinInp.clear();
                 hostInp.setValue(peer.id);
@@ -905,6 +923,11 @@
                 join.removeEventListener("complete.bs.otpInput", handleJoinComplete);
                 join.addEventListener("complete.bs.otpInput", handleJoinComplete);
             }
+            document.querySelector("#join").addEventListener("input.bs.otpInput", function(event){
+                if (event.value.length < 4){
+                    $("#join").removeClass("is-valid").removeClass("is-invalid");
+                }
+            });
             $("#chessboard").click(function(event) {
                 if ($(event.target).closest(".piece").length) return;
                 const square = $(event.target).closest(".square");
