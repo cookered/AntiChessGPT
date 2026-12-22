@@ -6,6 +6,8 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-MKn5NWVBEuQXJE7TSKSgPUmMiSCmVTfCsR+VSSeQpHnoyJQZZFn/kBn+Ht5jZDPQ" crossorigin="anonymous">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
         <link rel="icon" type="image/png" href="favicon.ico">
+        <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+        <script>eruda.init();</script>
         <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
         <style>
             .grid-10x10 {
@@ -238,10 +240,27 @@
             <div class="dialog-body">
                 <p id="wonn"></p>
             </div>
-<div class="dialog-footer d-flex flex-column gap-2 w-100">
-    <button onclick="window.reset(1)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (YOU VS ANTICHESSGPT)</button>
-    <button onclick="window.reset(2)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (ANTICHESSGPT VS ANTICHESSGPT)</button>
-</div>
+            <div class="dialog-footer d-flex flex-column gap-2 w-100">
+                <button onclick="window.reset(1)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (YOU VS ANTICHESSGPT)</button>
+                <button onclick="window.reset(2)" class="btn w-100" data-bs-dismiss="dialog">NEW GAME (ANTICHESSGPT VS ANTICHESSGPT)</button>
+            </div>
+        </dialog>
+        <dialog class="dialog dialog-slide-down" id="peer" aria-labelledby="slideDownDialogLabel">
+            <div class="dialog-header">
+                <h1 class="dialog-title">PLAY AGAINST A FRIEND</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+            </div>
+            <div class="dialog-body">
+                <p>HOST CODE:</p>
+                <div class="otp" data-bs-otp id="host">
+                    <input type="text" class="otp-input" maxlength="4" aria-label="CODE" disabled>
+                </div>
+                <hr>
+                <p>JOIN CODE:</p>
+                <div class="otp" data-bs-otp id="join">
+                    <input type="text" class="otp-input" maxlength="4" aria-label="CODE">
+                </div>
+            </div>
         </dialog>
         <div class="container-fluid p-0 vh-100 overflow-hidden main-container">
             <div class="row g-0 h-100 flex-column md:flex-row flex-nowrap main-row">
@@ -336,6 +355,7 @@
                         <div class="d-grid gap-2">
                             <button onclick="window.reset(1)" class="btn">NEW GAME (YOU VS ANTICHESSGPT)</button>
                             <button onclick="window.reset(2)" class="btn">NEW GAME (ANTICHESSGPT VS ANTICHESSGPT)</button>
+                            <button onclick="window.reset(3)" class="btn">NEW GAME (YOU VS FRIEND)<span class="badge theme-danger theme-subtle theme-border">experimental</span></button>
                         </div>
                         <div class="alert text-center theme-primary">
                             <p id="leg">CLICK A PIECE TO SEE LEGAL MOVES</p>
@@ -377,8 +397,10 @@
                 <img class="piece piece-black pawn"   src="">
         </div>
         <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
+
         <script type="module">
             import { initEngine, predict as enginePredict, getLegalMoves } from "./antichessEngine.js";
+            import {Peer} from "https://esm.sh/peerjs@1.5.5"
             import * as bootstrap from "https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js";
             window.bootstrap = bootstrap;
             function movePieceSmoothly($fromSquare, $toSquare) {
@@ -448,7 +470,11 @@
                 }, Number($("#botSpeed").val()) * 1000);
             }
             const winning = new bootstrap.Dialog("#winner");
+            const per = new bootstrap.Dialog("#peer");
+            const hostInp = new bootstrap.OtpInput("#host");
+            const joinInp = new bootstrap.OtpInput("#join");
             const history = [];
+            let perr = false;
             const defaultConfig = {player: "white", temperature: 0, theme: "chess7", squareLight: "#FFFFFF", squareDark: "#000000", dotCol: "#00C853", dotOpacity: 0.65, speed: 0};
             let config = {...defaultConfig};
             let gptv = false;
@@ -692,7 +718,7 @@
                     $square.append($piece.clone());
                     counts[key] = (counts[key] || 0) + 1;
                 });
-                if (config.player == "black") {
+                if (config.player == "black" && person != 3) {
                     disabled = true;
                     $(".move-circle-parent").remove();
                     predict();
@@ -706,8 +732,17 @@
                     gptv = true;
                     window.addEventListener("move-received", continueGptGame);
                 }
+                if (person == 3){
+                    friends();
+                }
             }
             window.reset = reset;
+            function friends(){
+                perr = true;
+                per.show();
+                joinInp.clear();
+                
+            }
             $("#chessboard").click(function(event) {
                 if ($(event.target).closest(".piece").length) return;
                 const square = $(event.target).closest(".square");
