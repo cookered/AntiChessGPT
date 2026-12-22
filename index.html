@@ -487,11 +487,11 @@
 
             function createPeer() {
                 const id = String(Math.floor(1000 + Math.random() * 9000));
-                const newPeer = new Peer(yourCustom4CharId, {
+                const newPeer = new Peer(id, {
                     config: {
                         iceServers: [
-                            { urls: "stun:https://google.com" },
-                            { urls: "stun:https://google.com" }
+                            { urls: "stun:stun.l.google.com:19302" },
+                            { urls: "stun:stun1.l.google.com:19302" }
                         ]
                     }
                 });
