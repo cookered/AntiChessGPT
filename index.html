@@ -406,7 +406,7 @@
             import {Peer} from "https://esm.sh/peerjs@1.5.5"
             import * as bootstrap from "https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js";
             window.bootstrap = bootstrap;
-
+            let note = true;
             function movePieceSmoothly($fromSquare, $toSquare) {
                 const $piece = $fromSquare.children(".piece");
                 if (!$piece.length) return;
@@ -457,7 +457,7 @@
 
             function predict(enabledisable=true) {
                 const currentGame = gameId;
-                if (config.variant != "ANTICHESS") {
+                if (config.variant != "ANTICHESS" && note) {
                     alert("NOTE: ONLY ANTICHESSGPT SUPPORTED, IT IS HORRIBLE AT STANDARD CHESS");
                 }
                 setTimeout(async function() {
@@ -794,7 +794,7 @@
                 window.dispatchEvent(new Event("reset-pieces"));
                 winning.hide();
                 history.length = 0;
-
+                note = true;
                 if (person != 4) {
                     perr = false;
                 }
@@ -897,8 +897,6 @@ function attachDebugLogs(connection, role) {
     connection.on("error", err => {
         console.error(`[${role}] Connection error:`, err);
     });
-
-    // Wait a tick for peerConnection to initialize, then log ICE states
     setTimeout(() => {
         if (connection.peerConnection) {
             connection.peerConnection.oniceconnectionstatechange = () => {
