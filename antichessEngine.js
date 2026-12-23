@@ -138,11 +138,11 @@ export function getLegalMoves(history = [], variant="CHESS") {
 export async function predict(history = [], temperature = 0, variant="CHESS") {
   if (!session) await initEngine();
   const board = buildBoard(history, variant);
-  const legalUci = getLegalUciList(board);
-  if (legalUci.length === 0) {
-    const { result } = getLegalMoves(history);
-    return { next_token: 'GAME OVER', result };
+  const state = getLegalMoves(history, variant);
+  if (state.is_game_over) {
+      return { next_token: 'GAME OVER', result: state.result };
   }
+  const legalUci = state.legal_moves;
   const moves = typeof history === 'string'
     ? history.trim().split(/\s+/).filter(Boolean)
     : history;
