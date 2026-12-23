@@ -459,6 +459,7 @@
                 const currentGame = gameId;
                 if (config.variant != "ANTICHESS" && note) {
                     alert("NOTE: ONLY ANTICHESSGPT SUPPORTED, IT IS HORRIBLE AT STANDARD CHESS");
+                    note = false;
                 }
                 setTimeout(async function() {
                     if (currentGame !== gameId) return;
